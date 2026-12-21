@@ -1,0 +1,5 @@
+2026-10-22 pacote v5.1 (renovação dentro da trava)
+vitest.proxy-isolated.config.ts: 71/71 (renovação bloqueada com trava ligada; liberada com trava desligada; função ausente não altera; falha na verificação bloqueia sem gasto; aplicar trava desligada não altera compras)
+vitest.proxy-native.config.ts: 8/8
+vitest.proxy-panel.config.ts: 8/8
+regressões (proxy-fulfillment, asaas-proxy, proxybr, proxy-expiry): 59/59

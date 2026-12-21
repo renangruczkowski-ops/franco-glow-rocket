@@ -1,0 +1,8 @@
+DO $$
+DECLARE c jsonb := '[{"id":"BR","label":"Brasil"},{"id":"AT","label":"Áustria"},{"id":"CA","label":"Canadá"},{"id":"CZ","label":"República Tcheca"},{"id":"FR","label":"França"},{"id":"DE","label":"Alemanha"},{"id":"HK","label":"Hong Kong"},{"id":"IN","label":"Índia"},{"id":"IL","label":"Israel"},{"id":"IT","label":"Itália"},{"id":"JP","label":"Japão"},{"id":"KR","label":"Coreia do Sul"},{"id":"LV","label":"Letônia"},{"id":"NL","label":"Holanda"},{"id":"PL","label":"Polônia"},{"id":"RO","label":"Romênia"},{"id":"SG","label":"Singapura"},{"id":"ES","label":"Espanha"},{"id":"TW","label":"Taiwan"},{"id":"TH","label":"Tailândia"},{"id":"TR","label":"Turquia"},{"id":"UA","label":"Ucrânia"},{"id":"GB","label":"Reino Unido"},{"id":"US","label":"Estados Unidos"}]'::jsonb;
+BEGIN
+  UPDATE public.proxy_plans SET locations = ARRAY['Brasil','Estados Unidos','Inglaterra','Portugal'] WHERE is_qa AND code IN ('qa-ipv6','qa-ipv4');
+  UPDATE public.proxy_plans SET protocols = ARRAY['HTTP + SOCKS5'], protocol_options = '[{"protocol":"HTTP + SOCKS5","price_delta_cents":0}]'::jsonb WHERE is_qa AND code = 'qa-ipv4';
+  UPDATE public.proxy_plans SET options = jsonb_set(options, '{countries}', c) WHERE is_qa AND code IN ('qa-isp','qa-residencial');
+  UPDATE public.proxy_plans SET options = jsonb_set(options, '{operators}', (SELECT jsonb_agg(o || '{"country_id":"BR"}'::jsonb - 'country_id' || jsonb_build_object('country_id','BR')) FROM jsonb_array_elements(options->'operators') o)) WHERE is_qa AND code = 'qa-isp';
+END $$;

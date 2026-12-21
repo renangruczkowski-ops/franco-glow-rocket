@@ -1,0 +1,2 @@
+ALTER TABLE public.proxy_connection_tests ADD COLUMN IF NOT EXISTS protocol text, ADD COLUMN IF NOT EXISTS error_code text;
+CREATE INDEX IF NOT EXISTS proxy_connection_tests_owner_recent ON public.proxy_connection_tests (owner_id, created_at DESC);

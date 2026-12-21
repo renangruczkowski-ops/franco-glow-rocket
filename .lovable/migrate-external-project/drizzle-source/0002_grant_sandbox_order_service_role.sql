@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.create_sandbox_order_service(uuid, uuid, bigint, integer, text) TO service_role;

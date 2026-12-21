@@ -1,0 +1,2 @@
+ALTER TABLE public.wallet_topups DROP CONSTRAINT wallet_topups_provider_check;
+ALTER TABLE public.wallet_topups ADD CONSTRAINT wallet_topups_provider_check CHECK (provider = ANY (ARRAY['asaas'::text, 'sicoob'::text]));

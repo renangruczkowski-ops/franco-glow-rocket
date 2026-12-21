@@ -1,0 +1,2 @@
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.wallet_ledger, public.wallet_topups FROM anon, authenticated;
+REVOKE ALL ON public.finance_approvers, public.finance_controls, public.security_alerts FROM anon, authenticated;

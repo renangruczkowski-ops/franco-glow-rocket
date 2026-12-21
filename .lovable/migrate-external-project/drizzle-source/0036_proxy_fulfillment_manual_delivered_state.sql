@@ -1,0 +1,2 @@
+ALTER TABLE public.proxy_fulfillments DROP CONSTRAINT proxy_fulfillments_state_check;
+ALTER TABLE public.proxy_fulfillments ADD CONSTRAINT proxy_fulfillments_state_check CHECK (state = ANY (ARRAY['awaiting_payment','payment_confirmed','purchase_authorized','purchase_in_flight','provisioned','purchase_failed','indeterminate','manual_review','compensation_pending','manual_delivered']));

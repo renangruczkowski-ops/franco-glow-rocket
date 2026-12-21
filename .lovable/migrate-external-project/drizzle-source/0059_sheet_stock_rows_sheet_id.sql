@@ -1,0 +1,2 @@
+ALTER TABLE public.sheet_stock_rows ADD COLUMN IF NOT EXISTS sheet_id integer NOT NULL DEFAULT 0;
+UPDATE public.sheet_stock_rows SET sheet_title = '#216 - BM Verificada Drop Ads Premium', sheet_id = 0 WHERE spreadsheet_id = '1FJcm1aUplBjX-ruGWbSiFzO1GMdvhtYdKbD1eITk99U';

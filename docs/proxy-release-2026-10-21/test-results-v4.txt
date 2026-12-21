@@ -1,0 +1,10 @@
+2026-10-22 pacote v4 (pré-verificação das funções de entrega)
+vitest.proxy-isolated.config.ts: 60/60 (inclui função ausente, permissão negada, tentativa anterior)
+vitest.proxy-native.config.ts: 8/8 (PostgreSQL nativo local por socket, sem rede)
+vitest.proxy-panel.config.ts: 8/8
+regressões (proxy-fulfillment, asaas-proxy, proxybr, proxy-expiry): 59/59
+735be538a99bfc5101f3eb80f5088ab4fb676b46dd04b682563110208b23bca7  src/lib/proxy-delivery-preflight.server.ts
+a6ae351ebb7e5698d244ea65a119d9061b258290be2d105be2ad417c1211a43b  src/lib/proxy-checkout.server.ts
+94180e2f2d437579d019cb73e8553071a373490bd58967cbc6dc3a4759f98ee5  src/lib/proxy-fulfillment.functions.ts
+88163808cdccd520c3a13d3fe663654d1d13d0e550d5d0695e4c73fb519828db  src/lib/proxy-sync.server.ts
+8cdf2f96982125eb7e4266df8a3ffdf8104ea091ea6a505180d541187c9abfa5  drizzle/migrations/0037_proxy_delivery_integrity.sql

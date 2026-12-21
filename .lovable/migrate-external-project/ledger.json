@@ -1,0 +1,104 @@
+{
+  "source": "github:francocontingencia/franco-rocket-glow (ZIP, branch main)",
+  "source_stack": "Lovable TanStack Start + Lovable Cloud (Supabase project olryzwaypfxyveomoyjd)",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "src/ (routes, lib, components, assets), sicoob-bridge/, docs/",
+      "outcome": "migrate",
+      "status": "verified",
+      "next_action": "Storefront, product, proxy, BMs, partners, temp e-mail, login, sign-up, customer dashboard and checkout compared side by side with the official site (desktop + mobile) and exercised in the browser; 956 tests pass."
+    },
+    {
+      "capability": "schema",
+      "source": "supabase/migrations (102) + drizzle/migrations (60)",
+      "outcome": "migrate",
+      "status": "migrated",
+      "next_action": "Applied as 10 batches (drizzle/migrations 0000-0009). PENDING: .lovable/migrate-external-project/pending-column-types.sql (ip inet->text on 3 log tables) needs the user to allow backward-incompatible migrations. Adaptations: grants to reserved role removed; one-off rows tied to original accounts removed; cron arm/disarm functions made no-ops."
+    },
+    {
+      "capability": "records",
+      "source": "original Lovable Cloud database",
+      "outcome": "migrate",
+      "status": "partial",
+      "next_action": "Public catalog restored from the official site with original IDs: 6 categories, 14 products (stock 0), 4 home slides, section visibility/order, 4 proxy plans (public fields only). Idempotent script: public-catalog-restore.sql. STILL PENDING (needs owner export from the original project): inventory units/stock, costs, supplier fields, coupons, orders, customers, wallets, BM stock, reviews."
+    },
+    {
+      "capability": "auth identities",
+      "source": "Supabase Auth (email/password) in original project",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Email/password + Google sign-in enabled here. request user export (ids + emails); first-login email verification + new password"
+    },
+    {
+      "capability": "authorization",
+      "source": "user_roles, role_permissions, RLS policies, private schema functions",
+      "outcome": "migrate",
+      "status": "migrated",
+      "next_action": "RLS, roles and private functions applied with schema; owner e-mail in admin_bootstrap_allowlist. Not yet exercised with a signed-in admin."
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "storage buckets product-images, wallet-receipts",
+      "outcome": "migrate",
+      "status": "partial",
+      "next_action": "44 site images + 15 product photos re-hosted on this project CDN (src/assets/catalog). Private bucket files (wallet receipts) still need an export."
+    },
+    {
+      "capability": "external providers",
+      "source": "Asaas, Sicoob PIX (bridge), Binance Pay, ProxyBR, Grizzly SMS, Clonezin/UDC, Notion, Google Sheets, Mail.tm/MailHiHi/temp-mail.io",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "code preserved; secrets needed before live verification"
+    },
+    {
+      "capability": "email",
+      "source": "Lovable Emails transactional (src/routes/lovable/email, email-templates)",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "needs email domain setup in this project"
+    },
+    {
+      "capability": "public endpoints",
+      "source": "/api/public/analytics, /api/public/version, /api/public/notion-webhook",
+      "outcome": "preserve",
+      "status": "migrated",
+      "next_action": "Copied; not exercised."
+    },
+    {
+      "capability": "webhooks",
+      "source": "/api/public/webhooks/{asaas,asaas-sandbox,binance,payment,sicoob,sicoob.pix}",
+      "outcome": "preserve",
+      "status": "migrated",
+      "next_action": "Copied; providers still call the original app. Cutover pending."
+    },
+    {
+      "capability": "schedules",
+      "source": "/api/public/cron/{asaas-expire,asaas-sandbox-expire} via pg_cron/pg_net",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": "Managed per-minute HTTP schedule \"asaas-expire-every-minute\" -> /api/public/cron/asaas-expire created 2026-12-17. Verified: sandbox order #4 auto-cancelled 3m27s after creation with the unit returned once; later runs added no movement; paid orders stayed completed."
+    },
+    {
+      "capability": "secrets",
+      "source": "ASAAS_*, SICOOB_*, BINANCE_PAY_*, PROXYBR_API_TOKEN, PROXY_CREDENTIALS_KEY, GRIZZLY_SMS_API_KEY, UDC_CLONEZIN_API_KEY, NOTION_API_KEY, GOOGLE_SHEETS_API_KEY, TEMP_EMAIL_CREDENTIALS_KEY_V1, TEMP_MAIL_IO_API_KEY, PAYMENT_WEBHOOK_SECRET, PUBLIC_SITE_URL",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "TEMP_EMAIL_CREDENTIALS_KEY_V1 generated here (temp e-mail verified). All payment/supplier secrets still missing; checkout shows \"Pagamento indisponivel\" until then."
+    },
+    {
+      "capability": "cutover",
+      "source": "provider webhook URLs, custom domain",
+      "outcome": "pending",
+      "status": "pending",
+      "next_action": "user decides when to repoint providers to this app"
+    },
+    {
+      "capability": "verification",
+      "source": "-",
+      "outcome": "pending",
+      "status": "partial",
+      "next_action": "Verified: build OK, tests, visual parity on public routes, filters/search/direct links, cart persistence, visitor->sign-up redirect, theme persistence, temp e-mail domains, customer dashboard/support/help/orders/wallet/proxy with a test customer, /admin blocked for a customer. Not verified: admin panel with an admin account, real payment/webhooks, delivery, proxy purchase."
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "candidate_version": "proxy-delivery-integrity.2026-10-21.v3",
+  "published_marker_observed": "2026-10-21.carteira-asaas.cupons-receita.proxy-vencimento.v2",
+  "baseline_candidate": "e6bc0f262ec6e40568a0dc8a37641b5c7b676bb8",
+  "exact_published_revision_verified": false,
+  "production_files": [
+    "src/lib/proxy-admission.server.ts",
+    "src/lib/proxy.functions.ts",
+    "src/lib/proxy-checkout.functions.ts",
+    "src/lib/proxy-checkout.server.ts",
+    "src/lib/proxy-fulfillment.functions.ts",
+    "src/lib/proxy-sync.functions.ts",
+    "src/lib/proxy-sync.server.ts",
+    "src/lib/asaas-proxy.server.ts",
+    "src/lib/sicoob.server.ts"
+  ],
+  "sql_candidate": "001_proxy_delivery_integrity.sql",
+  "not_registered_or_applied": true,
+  "blocked": [
+    "residential-count-contract",
+    "renewal-contract",
+    "isolated-string-credentials-contract",
+    "initial-barrier-rollout-convergence",
+    "hosted-rollback-not-certified"
+  ],
+  "sha256": {
+    "src/lib/proxy-admission.server.ts": "948d43e65553167d21cbe1192014f45e15ea3d3ce840418168b874afc75c5f60",
+    "src/lib/proxy.functions.ts": "be196e53957382d02220f33a32257d1901eef44358b338c0e9fce754157e18e0",
+    "src/lib/proxy-checkout.functions.ts": "99b620ccfb7a2b8d45845481827e00453f3e5a61937cc16bdbae3dd05f5003a3",
+    "src/lib/proxy-checkout.server.ts": "6a23160a5eedf1ba58d92b5db9e0c3888d7c1f0e18dd78cd4104aca6f00f5e07",
+    "src/lib/proxy-fulfillment.functions.ts": "0ccbcda4529ca787bdfd7c78c8712e2eb740b9e541d06169897cff7b9fd74238",
+    "src/lib/proxy-sync.functions.ts": "737b87d70d255c33b67e837e6f74b2ac3b26d9fc294df4eb2be8dc3ebff2506a",
+    "src/lib/proxy-sync.server.ts": "88163808cdccd520c3a13d3fe663654d1d13d0e550d5d0695e4c73fb519828db",
+    "src/lib/asaas-proxy.server.ts": "0d2551abb94ca3d38542a51b1704e7dac9fb4b3ab6514463f58b1a52df3a0826",
+    "src/lib/sicoob.server.ts": "7c059d02da237744844568f972d6b0947771162cae679e8c310d12c2bbb75bda",
+    "docs/proxy-release-2026-10-21/001_proxy_delivery_integrity.sql": "01befa5f62460e2e726bb71e438721f1f7e895ef12e8acaecaf991c171b12156",
+    "docs/proxy-release-2026-10-21/002_proxy_admission_barrier.sql": "00bd349327079f55cc6f1c33dd333a611259b8b4074204ab50d8b28bf995be7a",
+    "docs/proxy-release-2026-10-21/preparation-v3.patch": "0e1ffe6d7df8801ba141fba5aa8d020aff856adc9260387d009124406832ce3a",
+    "docs/proxy-release-2026-10-21/preparation-v3.md": "553d7d88ba9558f50d8a1ef0836e1c1db798e0250897895077399622b244bfb4",
+    "docs/proxy-release-2026-10-21/candidate-diff-inventory.txt": "92374e0cfbed29e4f40a03d50f3c1503f56b56f35771ba6912421bf437354f7d",
+    "docs/proxy-release-2026-10-21/blockers-review.md": "c6708aba1ec743a39c7ffc51063d31c89f1438e31d5adb2f9b5326a5aa0c52bb",
+    "docs/proxy-release-2026-10-21/test-results.txt": "1c33dcc04030aed89bbdf4cae3b2f71b9ef076f423e89b0a6677b3d92627eb88",
+    "docs/proxy-release-2026-10-21/README.md": "21e1c929edb2f420b26d9309a54bb1d2071935b6faf498f033029c130337d08f",
+    "docs/proxy-release-2026-10-21/rollback.md": "7bafc383bf6ed51abf3ac768687464aecfa2aad77e193a9bf753d8f77cb83817"
+  },
+  "lifecycle_isolated_tests_passed": true,
+  "published_revision_metadata": "3479ba2a297e855f578dd54177ebc7bad6a21809",
+  "published_artifact_metadata": "9dd770d1d0bfbe140918f4e856fe019ab7a320434b0b966e226d5870e150b283",
+  "published_revision_metadata_verified": true,
+  "artifact_reproducibility_verified": false,
+  "sql_candidates": [
+    "001_proxy_delivery_integrity.sql",
+    "002_proxy_admission_barrier.sql"
+  ],
+  "barrier_connected": true,
+  "barrier_activated": false,
+  "isolated_results": {
+    "integration": 57,
+    "native": 8,
+    "panel": 8,
+    "regressions": 59
+  }
+}

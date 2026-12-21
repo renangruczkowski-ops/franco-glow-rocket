@@ -1,0 +1,15 @@
+Preparation v3, isolated tests, 21 Oct 2026 UTC. External network blocked in tests. Public read-only deployment evidence is a separate investigation. No hosted mutations.
+
+bunx vitest run --config vitest.proxy-isolated.config.ts
+57/57 passed, 19:45:38 UTC, 107.47s
+
+bunx vitest run --config vitest.proxy-native.config.ts
+8/8 passed, 19:45:27 UTC, 11.35s; 6 two-process cases + 2 barrier cases with separate connections
+
+bunx vitest run --config vitest.proxy-panel.config.ts
+8/8 passed, 19:47:41 UTC, 4.03s
+
+bunx vitest run src/lib/proxy-fulfillment.test.ts src/lib/asaas-proxy.test.ts src/lib/proxybr.test.ts src/lib/proxy-expiry.test.ts
+59/59 passed, 19:47:29 UTC, 0.797s
+
+Build OK observed 19:45:14 UTC. Residential reject and unsafe rollback reproduction are NOT approvals.

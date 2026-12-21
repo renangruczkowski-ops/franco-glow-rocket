@@ -1,0 +1,1 @@
+DELETE FROM public.finance_approvers WHERE user_id IN ('c4dc5b22-715a-4114-bdcd-cee364c7b66f', '381918e4-1a02-4360-a77c-a52c1142a011');

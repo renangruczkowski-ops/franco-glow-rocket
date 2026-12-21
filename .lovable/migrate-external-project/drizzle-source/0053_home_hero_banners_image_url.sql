@@ -1,0 +1,6 @@
+alter table public.home_hero_banners add column if not exists image_url text;
+
+update public.home_hero_banners set image_url = '/__l5e/assets-v1/048b4b80-da04-466e-af40-57b3111e2205/banner_01_meta_ads_quadrado.png' where id = '494fb1d3-5606-4c07-8bb8-3cebf6818e7b';
+update public.home_hero_banners set image_url = '/__l5e/assets-v1/23bf9398-b257-4b94-9537-f687d0237672/banner_03_google_tiktok_quadrado.png' where id = 'c42f54c5-b275-409b-b7a0-393c2e03ba7f';
+update public.home_hero_banners set eyebrow = 'Área do Cliente', title = 'Compre e receba em poucos minutos', body = 'Processo seguro, entrega automática e suporte em horário comercial.', cta_label = 'Conferir ativos', category_slug = '', image_url = '/__l5e/assets-v1/a440df98-fee7-43e1-bf79-43b1a3876609/banner_04_area_cliente_quadrado.png' where id = '97b007a8-caf1-45dd-b58a-8b6a4ac63190';
+update public.home_hero_banners set image_url = '/__l5e/assets-v1/e1469365-689e-40b6-8bca-715d15b9cad4/banner_02_proxies_quadrado.png' where id = '9fedeebf-f698-4f5f-b0de-056d1bd7ed01';

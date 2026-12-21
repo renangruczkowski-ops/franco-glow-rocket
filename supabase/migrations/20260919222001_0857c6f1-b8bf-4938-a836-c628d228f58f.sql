@@ -1,0 +1,6 @@
+CREATE OR REPLACE FUNCTION public.admin_adjust_wallet_service(_actor uuid,_target uuid,_real_delta bigint,_promo_delta bigint,_reason text,_idempotency_key text,_environment text DEFAULT 'production') RETURNS uuid LANGUAGE sql SECURITY INVOKER SET search_path=public,private,pg_temp AS $$ SELECT private.admin_adjust_wallet(_actor,_target,_real_delta,_promo_delta,_reason,_idempotency_key,_environment) $$;
+REVOKE ALL ON FUNCTION public.admin_adjust_wallet_service(uuid,uuid,bigint,bigint,text,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_adjust_wallet_service(uuid,uuid,bigint,bigint,text,text,text) TO service_role;
+CREATE OR REPLACE FUNCTION public.create_sandbox_order_service(_actor uuid,_target uuid,_product_id bigint,_quantity integer,_idempotency_key text) RETURNS uuid LANGUAGE sql SECURITY INVOKER SET search_path=public,private,pg_temp AS $$ SELECT private.create_sandbox_order(_actor,_target,_product_id,_quantity,_idempotency_key) $$;
+REVOKE ALL ON FUNCTION public.create_sandbox_order_service(uuid,uuid,bigint,integer,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_sandbox_order_service(uuid,uuid,bigint,integer,text) TO service_role;

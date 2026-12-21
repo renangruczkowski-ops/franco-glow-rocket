@@ -1,0 +1,90 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797358174734,
+      "tag": "0000_import_franco_01",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797358195313,
+      "tag": "0001_import_franco_02",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797358246826,
+      "tag": "0002_import_franco_03",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797358350744,
+      "tag": "0003_import_franco_04",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797358374125,
+      "tag": "0004_import_franco_05",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797358423012,
+      "tag": "0005_import_franco_06",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797358486055,
+      "tag": "0006_import_franco_07",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797358508796,
+      "tag": "0007_import_franco_08",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797358533830,
+      "tag": "0008_import_franco_09",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797358605967,
+      "tag": "0009_import_franco_10",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797359776119,
+      "tag": "0010_section_visibility_server_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797533010020,
+      "tag": "0011_fix_inventory_import_audit_ip",
+      "breakpoints": true
+    }
+  ]
+}

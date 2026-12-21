@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.guard_profile_qa_flag() FROM PUBLIC, anon, authenticated;

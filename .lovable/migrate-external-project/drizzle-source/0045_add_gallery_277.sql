@@ -1,0 +1,1 @@
+update public.products set gallery = array['https://francocontingencia.com/__l5e/assets-v1/6094fa50-de68-40c1-9372-d27a788e3fd9/bm-api250-verificada-2.png'::text, 'https://francocontingencia.com/__l5e/assets-v1/26bd7256-faf3-469f-82a7-a7ebb6b924cb/bm-api2k-limite.png'::text] where id = 277;

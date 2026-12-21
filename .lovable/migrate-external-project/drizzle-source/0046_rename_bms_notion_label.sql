@@ -1,0 +1,1 @@
+update public.section_visibility set label = 'Catálogo BMs Notion', description = 'Menu, rodapé e prévia na Home — catálogo incorporado do Notion' where key = 'bms-notion';

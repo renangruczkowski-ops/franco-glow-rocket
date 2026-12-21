@@ -1,0 +1,265 @@
+diff --git a/src/lib/proxy-checkout.server.ts b/src/lib/proxy-checkout.server.ts
+index 2b0d0ad..80db73c 100644
+--- a/src/lib/proxy-checkout.server.ts
++++ b/src/lib/proxy-checkout.server.ts
+@@ -55,9 +55,9 @@ export async function autoFulfill(db: Db, subscriptionId: string): Promise<"deli
+   // (planos antigos guardavam o slug só ali — foi a causa da PX-001016 ficar sem entrega).
+   const supplierSlug = plan?.supplier_slug ?? (plan?.options as { supplier_info?: { supplier_slug?: string } } | null)?.supplier_info?.supplier_slug ?? null;
+   if (!supplierSlug || !readMutationGate(process.env).enabled) return "queued";
+-  const { data: f } = await db.from("proxy_fulfillments" as never).select("id,state").eq("subscription_id", subscriptionId).maybeSingle();
+-  const fr = f as { id: string; state: string } | null;
+-  if (!fr || fr.state !== "payment_confirmed") return "queued";
++  const { data: f } = await db.from("proxy_fulfillments" as never).select("id,state,attempt_count,supplier_order_uuid").eq("subscription_id", subscriptionId).maybeSingle();
++  const fr = f as { id: string; state: string; attempt_count: number; supplier_order_uuid: string | null } | null;
++  if (!fr || fr.state !== "payment_confirmed" || fr.attempt_count > 0 || fr.supplier_order_uuid) return "queued";
+   const { asKind } = await import("@/lib/proxy-pricing");
+   const snap = (sub.plan_snapshot ?? {}) as { product_kind?: string; config?: Record<string, unknown> };
+   let payload: unknown;
+@@ -74,17 +74,23 @@ export async function autoFulfill(db: Db, subscriptionId: string): Promise<"deli
+   let err: InstanceType<typeof MutationError> | null = null;
+   let order: Awaited<ReturnType<typeof client.createOrder>> | null = null;
+   try { order = await client.createOrder(payload as never, false); } catch (e) { err = e instanceof MutationError ? e : new MutationError("Falha inesperada.", "bad_response", true); }
+-  const to = transition("purchase_in_flight", outcomeAfterAttempt(err).action);
++  let to = transition("purchase_in_flight", outcomeAfterAttempt(err).action);
+   if (order) {
+     const { storeSupplierOrder } = await import("@/lib/proxy-sync.server");
+-    await storeSupplierOrder(db as never, { id: sub.id, owner_id: sub.owner_id, status: sub.status }, order, "compra");
++    try {
++      await storeSupplierOrder(db as never, { id: sub.id, owner_id: sub.owner_id, status: sub.status }, order, "compra automática");
++      return "delivered"; // The transactional commit is the only successful finalizer.
++    } catch {
++      return "failed"; // Payment and claim preserved; never overwrite a pending recovery.
++    }
+   }
+-  await db.from("proxy_fulfillments" as never).update({ state: to, supplier_order_uuid: order?.uuid ?? null, last_error_code: err?.code ?? null, last_error: err?.message ?? null, updated_at: now() } as never).eq("id", fr.id).eq("state", "purchase_in_flight");
++  if (!err) to = "indeterminate";
++  await db.from("proxy_fulfillments" as never).update({ state: to, last_error_code: err?.code ?? "delivery_uncertain", last_error: err?.message ?? "Resultado não confirmado.", updated_at: now() } as never).eq("id", fr.id).eq("state", "purchase_in_flight");
+   await db.from("proxy_fulfillment_events" as never).insert({ fulfillment_id: fr.id, from_state: "purchase_in_flight", to_state: to, reason: err?.code ?? "auto:ok" } as never);
+   if (err) {
+     await db.from("proxy_subscriptions").update({ status: "provisioning_failed" }).eq("id", sub.id).eq("status", "provisioning");
+     await db.from("notifications").insert({ user_id: sub.owner_id, title: "Pagamento recebido", body: "Sua proxy está sendo preparada pela equipe. Avisaremos quando estiver pronta.", kind: "proxy", link: `/dashboard/proxy/${sub.id}` });
+     return "failed";
+   }
+-  return "delivered";
++  return "failed";
+ }
+diff --git a/src/lib/proxy-fulfillment.functions.ts b/src/lib/proxy-fulfillment.functions.ts
+index 1667ae8..dd6ef8b 100644
+--- a/src/lib/proxy-fulfillment.functions.ts
++++ b/src/lib/proxy-fulfillment.functions.ts
+@@ -63,8 +63,11 @@ export const adminFulfillmentAction = createServerFn({ method: "POST" })
+     const db = await admin(context, "orders:write");
+     const guard = manualActionError(data.action, data.supplierChecked);
+     if (guard) throw new Error(guard);
+-    const { data: row } = await db.from("proxy_fulfillments" as never).select("state").eq("id", data.id).maybeSingle();
++    const { data: row } = await db.from("proxy_fulfillments" as never).select("state,supplier_order_uuid,attempt_count").eq("id", data.id).maybeSingle();
+     if (!row) throw new Error("Contratação não encontrada.");
++    const history = row as { supplier_order_uuid: string | null; attempt_count: number };
++    if (data.action === "admin_retry" && (history.supplier_order_uuid || history.attempt_count > 0)) throw new Error("Já houve tentativa; recupere por consulta, sem nova compra.");
++    if (data.action === "admin_mark_provisioned") throw new Error("Entregue somente após validar e gravar os proxies pela sincronização.");
+     const from = (row as { state: FulfillmentState }).state;
+     const to = transition(from, data.action);
+     const { data: upd } = await db.from("proxy_fulfillments" as never).update({ state: to, updated_at: new Date().toISOString() } as never).eq("id", data.id).eq("state", from).select("id");
+@@ -102,7 +105,7 @@ export const adminPayFulfillmentWalletQa = createServerFn({ method: "POST" })
+     const { data: entry, error } = await db.rpc("proxy_fulfillment_pay_wallet" as never, { p_id: data.id, p_actor: context.userId } as never);
+     if (error) {
+       const code = Object.keys(WALLET_ERRORS).find((k) => error.message.includes(k));
+-      throw new Error(code ? WALLET_ERRORS[code]! : "Não foi possível registrar o pagamento de teste.");
++      throw new Error((code ? WALLET_ERRORS[code] : undefined) ?? "Não foi possível registrar o pagamento de teste.");
+     }
+     await audit(db, context.userId, "proxy_fulfillment.pay_wallet_qa", data.id, null, { ledger_entry: entry }, "pagamento de teste pela carteira");
+     return { ledgerEntry: String(entry) };
+@@ -141,10 +144,11 @@ export const adminExecuteFulfillment = createServerFn({ method: "POST" })
+   .handler(async ({ data, context }) => {
+     const db = await admin(context, "orders:write");
+     if (!readMutationGate(process.env).enabled) throw new Error("Compra no fornecedor desligada no servidor.");
+-    const { data: f } = await db.from("proxy_fulfillments" as never).select("id,subscription_id,owner_id,state,is_qa,request_payload").eq("id", data.id).maybeSingle();
+-    const row = f as { id: string; subscription_id: string; owner_id: string; state: FulfillmentState; is_qa: boolean; request_payload: never } | null;
++    const { data: f } = await db.from("proxy_fulfillments" as never).select("id,subscription_id,owner_id,state,is_qa,request_payload,attempt_count,supplier_order_uuid").eq("id", data.id).maybeSingle();
++    const row = f as { id: string; subscription_id: string; owner_id: string; state: FulfillmentState; is_qa: boolean; request_payload: never; attempt_count: number; supplier_order_uuid: string | null } | null;
+     if (!row) throw new Error("Contratação não encontrada.");
+     if (row.is_qa) throw new Error("Pedidos de teste nunca são enviados ao fornecedor.");
++    if (row.attempt_count > 0 || row.supplier_order_uuid) throw new Error("Já houve tentativa; consulte a operação existente, sem recompra.");
+     const { data: claimed } = await db.rpc("proxy_fulfillment_claim" as never, { p_id: row.id } as never);
+     if (claimed !== true) throw new Error("Compra já em andamento ou não autorizada.");
+ 
+@@ -154,13 +158,21 @@ export const adminExecuteFulfillment = createServerFn({ method: "POST" })
+     let order: Awaited<ReturnType<typeof client.createOrder>> | null = null;
+     try { order = await client.createOrder(row.request_payload, row.is_qa); } catch (e) { const { MutationError } = await import("@/lib/proxybr-orders"); err = e instanceof MutationError ? e : new MutationError("Falha inesperada.", "bad_response", true); }
+     const { action } = outcomeAfterAttempt(err);
+-    const to = transition("purchase_in_flight", action);
++    let to = transition("purchase_in_flight", action);
+     if (order) {
+-      const { storeSupplierOrder } = await import("@/lib/proxy-sync.server");
++      const { storeSupplierOrder, markDeliveryPending } = await import("@/lib/proxy-sync.server");
+       const { data: sub } = await db.from("proxy_subscriptions").select("id,owner_id,status").eq("id", row.subscription_id).maybeSingle();
+-      if (sub) await storeSupplierOrder(db as never, sub as { id: string; owner_id: string; status: string }, order, "compra");
++      try {
++        if (!sub) {
++          await markDeliveryPending(db as never, row.subscription_id, "subscription_missing", "Assinatura não encontrada; análise necessária.");
++          return { state: "indeterminate" };
++        }
++        await storeSupplierOrder(db as never, sub, order, "compra administrativa");
++        return { state: "provisioned" };
++      } catch { return { state: "indeterminate" }; }
+     }
+-    await db.from("proxy_fulfillments" as never).update({ state: to, supplier_order_uuid: order?.uuid ?? null, last_error_code: err?.code ?? null, last_error: err?.message ?? null, updated_at: new Date().toISOString() } as never).eq("id", row.id).eq("state", "purchase_in_flight");
++    if (!err) to = "indeterminate";
++    await db.from("proxy_fulfillments" as never).update({ state: to, last_error_code: err?.code ?? "delivery_uncertain", last_error: err?.message ?? "Resultado não confirmado.", updated_at: new Date().toISOString() } as never).eq("id", row.id).eq("state", "purchase_in_flight");
+     await db.from("proxy_fulfillment_events" as never).insert({ fulfillment_id: row.id, from_state: "purchase_in_flight", to_state: to, actor_user_id: context.userId, reason: err?.code ?? "ok" } as never);
+     return { state: to };
+   });
+diff --git a/src/lib/proxy-sync.functions.ts b/src/lib/proxy-sync.functions.ts
+index 738c8c6..8181a21 100644
+--- a/src/lib/proxy-sync.functions.ts
++++ b/src/lib/proxy-sync.functions.ts
+@@ -14,18 +14,10 @@ export const syncProxySubscription = createServerFn({ method: "POST" })
+     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+     const { data: sub } = await supabaseAdmin.from("proxy_subscriptions").select("id,owner_id,status,external_id,is_qa").eq("id", data.subscriptionId).maybeSingle();
+     if (!sub) throw new Error("Assinatura não encontrada.");
+-    if (sub.is_qa || !sub.external_id) throw new Error("Este pedido ainda não tem compra no fornecedor para sincronizar.");
++    if (sub.is_qa) throw new Error("Este pedido de teste não consulta o fornecedor.");
+     const { proxyBrFromEnv } = await import("@/lib/proxybr.server");
+-    const { parseOrderResponse } = await import("@/lib/proxybr-orders");
+-    const { storeSupplierOrder } = await import("@/lib/proxy-sync.server");
+-    try {
+-      const order = parseOrderResponse(await (await proxyBrFromEnv()).getOrder(sub.external_id));
+-      if (order.uuid !== sub.external_id) throw new Error("Pedido do fornecedor divergente.");
+-      return await storeSupplierOrder(supabaseAdmin, sub, order, "sincronização");
+-    } catch {
+-      await supabaseAdmin.from("proxy_subscriptions").update({ sync_error: "Falha ao consultar o fornecedor.", last_sync_at: new Date().toISOString() } as never).eq("id", sub.id);
+-      throw new Error("Não foi possível consultar o fornecedor agora. Tente em instantes.");
+-    }
++    const { syncSupplierLifecycle } = await import("@/lib/proxy-sync.server");
++    return await syncSupplierLifecycle(supabaseAdmin, sub.id, async (uuid) => (await proxyBrFromEnv()).getOrder(uuid));
+   });
+ 
+ /** Dry-run: mostra endpoint e corpo que seriam enviados. Nunca chama o fornecedor. Admin (orders:read). */
+diff --git a/src/lib/proxy-sync.server.ts b/src/lib/proxy-sync.server.ts
+index 4c04dd2..3c09a23 100644
+--- a/src/lib/proxy-sync.server.ts
++++ b/src/lib/proxy-sync.server.ts
+@@ -1,33 +1,98 @@
+-// Grava o resultado de um pedido do fornecedor na assinatura Franco (server-only).
+-// Credenciais só cifradas; status só muda para valores reconhecidos.
+-import { credentialPayload, mapSupplierStatus, type SupplierOrder } from "@/lib/proxybr-orders";
++// Identificador durável antes das credenciais; entrega somente com commit atômico.
++import { credentialPayload, parseOrderResponse, type SupplierOrder } from "@/lib/proxybr-orders";
+ import { credentialAad, encryptCredential } from "@/lib/proxy-credentials.server";
+ 
+ type Db = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
+ 
++export class DeliveryIntegrityError extends Error {
++  constructor(public readonly code: string, message: string) { super(message); }
++}
++
++export async function markDeliveryPending(db: Db, subscriptionId: string, code: string, reason: string) {
++  const { data, error } = await db.from("proxy_fulfillments" as never).select("id,state").eq("subscription_id", subscriptionId).maybeSingle();
++  const f = data as { id: string; state: string } | null;
++  if (error) throw new Error("Não foi possível ler o acompanhamento da entrega.");
++  if (!f || !["purchase_in_flight", "indeterminate", "manual_review"].includes(f.state)) return;
++  const { data: updated, error: writeError } = await db.from("proxy_fulfillments" as never)
++    .update({ state: "indeterminate", last_error_code: code, last_error: reason, updated_at: new Date().toISOString() } as never)
++    .eq("id", f.id).eq("state", f.state).select("id");
++  if (writeError) throw new Error("Não foi possível registrar a pendência de entrega.");
++  if (!(updated as unknown[] | null)?.length) return;
++  const { error: subError } = await db.from("proxy_subscriptions").update({ sync_error: reason } as never).eq("id", subscriptionId);
++  const { error: eventError } = await db.from("proxy_fulfillment_events" as never).insert({ fulfillment_id: f.id, from_state: f.state, to_state: "indeterminate", reason: `${code}: ${reason}` } as never);
++  if (subError || eventError) throw new Error("Não foi possível registrar todo o histórico da pendência.");
++}
++
+ export async function storeSupplierOrder(db: Db, sub: { id: string; owner_id: string; status: string }, order: SupplierOrder, reason: string) {
+-  let stored = 0;
+-  for (const p of order.proxies) {
+-    const pid = String(p.short_id ?? p.uuid ?? p.id ?? "");
+-    if (!pid) continue;
+-    const c = await encryptCredential(JSON.stringify(credentialPayload(p)), credentialAad(sub.id, pid));
+-    await db.from("proxy_credentials" as never).upsert({ subscription_id: sub.id, owner_id: sub.owner_id, supplier_proxy_id: pid, ...c } as never, { onConflict: "subscription_id,supplier_proxy_id" } as never);
+-    stored++;
++  try {
++    const { data: remembered, error: linkError } = await db.rpc("proxy_delivery_remember" as never, { p_subscription: sub.id, p_supplier_uuid: order.uuid } as never);
++    if (linkError || remembered !== true) throw new DeliveryIntegrityError("operation_link_failed", "Falha ao preservar a operação no fornecedor; análise necessária.");
++    const { data: saved, error: readError } = await db.from("proxy_subscriptions").select("plan_snapshot").eq("id", sub.id).maybeSingle();
++    const snap = saved?.plan_snapshot as { config?: { quantity?: unknown } } | null;
++    const expected = Number(snap?.config?.quantity);
++    if (readError || !Number.isInteger(expected) || expected < 1) throw new DeliveryIntegrityError("quantity_unverified", "Quantidade comprada não verificável; análise necessária.");
++    if (order.proxies.length !== expected) throw new DeliveryIntegrityError("quantity_mismatch", `Fornecedor retornou ${order.proxies.length} de ${expected} proxies; entrega pendente.`);
++    if (order.status !== "active") throw new DeliveryIntegrityError("supplier_not_active", "Operação do fornecedor ainda não está ativa.");
++    const ids = new Set<string>();
++    const credentials = [];
++    for (const p of order.proxies) {
++      const pid = String(p.short_id ?? p.uuid ?? p.id ?? "").trim();
++      const payload = credentialPayload(p);
++      const host = payload.host ?? payload.ip;
++      const port = payload.port_http ?? payload.port_socks5;
++      if (!pid || ids.has(pid) || p.status !== "active" || !host?.trim() || !port || !Number.isInteger(port) || port < 1 || port > 65535 || !payload.username?.trim() || !payload.password?.trim()) {
++        throw new DeliveryIntegrityError("invalid_proxy_data", "Proxy sem identificador único ou dados de conexão completos; análise necessária.");
++      }
++      ids.add(pid);
++      credentials.push({ supplier_proxy_id: pid, ...await encryptCredential(JSON.stringify(payload), credentialAad(sub.id, pid)) });
++    }
++    const { data: committed, error: commitError } = await db.rpc("proxy_delivery_commit" as never, {
++      p_subscription: sub.id, p_supplier_uuid: order.uuid, p_credentials: credentials,
++      p_reason: reason, p_starts_at: order.startsAt, p_expires_at: order.expiresAt,
++    } as never);
++    if (commitError || committed !== true) throw new DeliveryIntegrityError("storage_failed", "Gravação durável não confirmada; recuperar consultando a operação existente.");
++    return { stored: credentials.length, status: "active" };
++  } catch (e) {
++    const err = e instanceof DeliveryIntegrityError ? e : new DeliveryIntegrityError("delivery_uncertain", "Entrega não confirmada; análise necessária.");
++    await markDeliveryPending(db, sub.id, err.code, err.message);
++    throw err;
++  }
++}
++
++/** GET-only recovery, using only a persisted operation ID. No purchase client is loaded. */
++export async function syncSupplierLifecycle(db: Db, subscriptionId: string, getOrder: (uuid: string) => Promise<unknown>) {
++  const { data, error } = await db.from("proxy_fulfillments" as never).select("state,supplier_order_uuid").eq("subscription_id", subscriptionId).maybeSingle();
++  const f = data as { state: string; supplier_order_uuid: string | null } | null;
++  if (error || !f || f.state === "manual_delivered") throw new Error("Pedido indisponível para sincronização.");
++  if (f.state !== "provisioned") return recoverSupplierDelivery(db, subscriptionId, getOrder);
++  if (!f.supplier_order_uuid) throw new Error("Operação desconhecida; análise manual necessária.");
++  const order = parseOrderResponse(await getOrder(f.supplier_order_uuid));
++  if (order.uuid !== f.supplier_order_uuid) throw new DeliveryIntegrityError("operation_mismatch", "Operação consultada diverge do identificador salvo.");
++  const { data: status, error: writeError } = await db.rpc("proxy_lifecycle_sync" as never, {
++    p_subscription: subscriptionId, p_supplier_uuid: order.uuid, p_status: order.status,
++    p_starts_at: order.startsAt, p_expires_at: order.expiresAt,
++  } as never);
++  if (writeError || typeof status !== "string") throw new Error("Validade não sincronizada; dados anteriores preservados.");
++  return { stored: 0, status };
++}
++
++export async function recoverSupplierDelivery(db: Db, subscriptionId: string, getOrder: (uuid: string) => Promise<unknown>) {
++  const { data, error } = await db.from("proxy_fulfillments" as never).select("state,supplier_order_uuid").eq("subscription_id", subscriptionId).maybeSingle();
++  const f = data as { state: string; supplier_order_uuid: string | null } | null;
++  if (error || !f || !["purchase_in_flight", "indeterminate", "manual_review", "provisioned"].includes(f.state)) throw new Error("Pedido indisponível para recuperação.");
++  if (!f.supplier_order_uuid) {
++    await markDeliveryPending(db, subscriptionId, "operation_unknown", "Operação do fornecedor desconhecida; análise manual, sem recompra.");
++    throw new Error("Operação desconhecida; análise manual necessária.");
+   }
+-  const mapped = mapSupplierStatus(order.status);
+-  const active = order.proxies.filter((p) => (p.status ?? "active") === "active").length;
+-  const patch: Record<string, unknown> = {
+-    external_id: order.uuid,
+-    last_sync_at: new Date().toISOString(),
+-    sync_error: null,
+-    ...(order.startsAt ? { cycle_start: order.startsAt } : {}),
+-    ...(order.expiresAt ? { cycle_end: order.expiresAt } : {}),
+-    ...(order.proxies.length ? { operational_quantity: active } : {}),
+-    ...(mapped ? { status: mapped } : {}),
+-  };
+-  await db.from("proxy_subscriptions").update(patch as never).eq("id", sub.id);
+-  if (mapped && mapped !== sub.status) {
+-    await db.from("proxy_subscription_events").insert({ subscription_id: sub.id, event_type: "supplier_sync", from_status: sub.status, to_status: mapped, description: `Status atualizado pelo fornecedor (${reason}).` } as never);
++  try {
++    const order = parseOrderResponse(await getOrder(f.supplier_order_uuid));
++    if (order.uuid !== f.supplier_order_uuid) throw new DeliveryIntegrityError("operation_mismatch", "Operação consultada diverge do identificador salvo.");
++    const { data: sub, error: subError } = await db.from("proxy_subscriptions").select("id,owner_id,status").eq("id", subscriptionId).maybeSingle();
++    if (subError || !sub) throw new Error("Assinatura não encontrada.");
++    return await storeSupplierOrder(db, sub, order, "recuperação por consulta");
++  } catch (e) {
++    if (!(e instanceof DeliveryIntegrityError)) await markDeliveryPending(db, subscriptionId, "recovery_uncertain", "Consulta incerta; aguarda análise, sem recompra.");
++    else await markDeliveryPending(db, subscriptionId, e.code, e.message);
++    throw e;
+   }
+-  return { stored, status: mapped ?? sub.status };
+ }

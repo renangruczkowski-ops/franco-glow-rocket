@@ -1,0 +1,1 @@
+INSERT INTO public.site_settings (key, value, label) VALUES ('proxy.wallet_checkout', 'true', 'Pagamento de proxy com saldo da carteira') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();
