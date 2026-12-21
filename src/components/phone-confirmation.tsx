@@ -15,7 +15,7 @@ export function PhoneConfirmation() {
   const [nextSend, setNextSend] = useState(0);
   useEffect(() => { void supabase.auth.getUser().then(({data}) => {
     setConfirmed(verifiedPhone(data.user));
-    const existing = data.user?.phone || data.user?.user_metadata?.phone;
+    const existing = data.user?.phone || data.user?.user_metadata?.["phone"];
     if (typeof existing === "string") setPhone(data.user?.phone ? "+"+existing.replace(/^\+/,"") : existing);
   }); }, []);
   async function send() {

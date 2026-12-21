@@ -29,7 +29,7 @@ export function AuthPage({ mode }: { mode: "login" | "cadastro" }) {
   const [resendCount, setResendCount] = useState(0);
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error" | "limit">("idle");
   const RESEND_LIMIT = 3;
-  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY || "";
+  const siteKey = import.meta.env["VITE_TURNSTILE_SITE_KEY"] || "";
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaReset, setCaptchaReset] = useState(0);
   const resetCaptcha = () => { setCaptchaToken(""); setCaptchaReset(v => v + 1); };
@@ -38,7 +38,7 @@ export function AuthPage({ mode }: { mode: "login" | "cadastro" }) {
     if (!sentTo || resendState === "sending" || resendCount >= RESEND_LIMIT) return;
     if (siteKey && !captchaToken) { toast.error("Conclua a verificação contra robôs."); return; }
     setResendState("sending");
-    const { error } = await supabase.auth.resend({ type: "signup", email: sentTo, options: { captchaToken: captchaToken || undefined, emailRedirectTo: `${window.location.origin}/conta-confirmada` } });
+    const { error } = await supabase.auth.resend({ type: "signup", email: sentTo, options: { ...(captchaToken ? { captchaToken } : {}), emailRedirectTo: `${window.location.origin}/conta-confirmada` } });
     resetCaptcha();
     if (error) {
       setResendState("error");
@@ -78,7 +78,7 @@ export function AuthPage({ mode }: { mode: "login" | "cadastro" }) {
     setLoading(true);
     try {
       if (resetMode) {
-        const { error } = await supabase.auth.resetPasswordForEmail(form.email, { captchaToken: captchaToken || undefined, redirectTo: `${window.location.origin}/reset-password` });
+        const { error } = await supabase.auth.resetPasswordForEmail(form.email, { ...(captchaToken ? { captchaToken } : {}), redirectTo: `${window.location.origin}/reset-password` });
         if (error) throw error;
         toast.success("Enviamos o link de recuperação para seu e-mail.");
         setResetMode(false);
@@ -87,14 +87,14 @@ export function AuthPage({ mode }: { mode: "login" | "cadastro" }) {
         const phone = normalizeSignupPhone(form.phone);
         if (!phone) { toast.error("Informe um celular válido com DDD."); return; }
         const meta = { username: form.username.trim(), phone };
-        const { data, error } = await supabase.auth.signUp({ email: form.email.trim(), password: form.password, options: { captchaToken: captchaToken || undefined, emailRedirectTo: `${window.location.origin}/conta-confirmada`, data: meta } });
+        const { data, error } = await supabase.auth.signUp({ email: form.email.trim(), password: form.password, options: { ...(captchaToken ? { captchaToken } : {}), emailRedirectTo: `${window.location.origin}/conta-confirmada`, data: meta } });
         if (error) throw error;
         if (data.session && data.user) {
           trackEvent("signup");
           await navigate({ to: "/dashboard/completar-cadastro", replace: true });
         } else { setSentTo(form.email); window.scrollTo({ top: 0 }); }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: form.email, password: form.password, options: { captchaToken: captchaToken || undefined } });
+        const { error } = await supabase.auth.signInWithPassword({ email: form.email, password: form.password, options: { ...(captchaToken ? { captchaToken } : {}) } });
         if (error) throw error;
         const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
         if (aal?.nextLevel === "aal2" && aal.nextLevel !== aal.currentLevel) {

@@ -1,7 +1,7 @@
 export const SIGNUP_DOMAINS = ["gmail.com", "outlook.com", "icloud.com"] as const;
 export function allowedSignupEmail(value: string): boolean {
   const match = /^[^\s@]+@([a-z0-9.-]+)$/i.exec(value.trim());
-  return !!match && SIGNUP_DOMAINS.some(domain => domain === match[1].toLowerCase());
+  return !!match && SIGNUP_DOMAINS.some(domain => domain === match[1]?.toLowerCase());
 }
 export function normalizeSignupPhone(value: string): string | null {
   const input = value.trim();

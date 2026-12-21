@@ -58,7 +58,7 @@ export async function loadIdentityState(db: Db, userId: string) {
 /** Bloqueia compra/recarga de produção quando faltam os dados do responsável. Chamado no servidor. */
 export async function assertPurchaseIdentity(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  if (process.env.FRANCO_REQUIRE_VERIFIED_PHONE === "true") {
+  if (process.env["FRANCO_REQUIRE_VERIFIED_PHONE"] === "true") {
     const { verifiedPhone } = await import("./signup-security");
     const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
     if (error || !data.user || !data.user.email_confirmed_at || !verifiedPhone(data.user)) {
