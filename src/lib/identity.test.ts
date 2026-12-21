@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { computeIdentityState } from "./identity.server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { assertPurchaseIdentity, computeIdentityState } from "./identity.server";
+const mocks = vi.hoisted(() => ({ getUserById: vi.fn(), from: vi.fn() }));
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: { auth: { admin: { getUserById: mocks.getUserById } }, from: mocks.from },
+}));
 
 // Documentos fictícios gerados apenas para teste (não pertencem a pessoas reais).
 const CPF = "52998224725";
@@ -16,5 +20,44 @@ describe("dados do responsável", () => {
     const s = computeIdentityState(null, pj);
     expect(s.status).toBe("data_validated");
     expect(s.repCpfMasked).not.toContain(CPF);
+  });
+});
+
+
+describe("purchase contact verification", () => {
+  const confirmedAt = "2026-01-01T00:00:00Z";
+  beforeEach(() => {
+    mocks.getUserById.mockReset();
+    mocks.from.mockReset();
+    mocks.from.mockImplementation((table: string) => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({
+        data: table === "profiles" ? { cpf: CPF } : null,
+      }) }) }),
+    }));
+    vi.stubEnv("FRANCO_REQUIRE_VERIFIED_PHONE", "true");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+  it("rejects missing phone confirmation even when CPF is valid", async () => {
+    mocks.getUserById.mockResolvedValue({ data: { user: { phone: "5511999999999", email_confirmed_at: confirmedAt } }, error: null });
+    await expect(assertPurchaseIdentity("synthetic-user")).rejects.toThrow("IDENTITY_REQUIRED");
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+  it("rejects missing email confirmation", async () => {
+    mocks.getUserById.mockResolvedValue({ data: { user: { phone: "5511999999999", phone_confirmed_at: confirmedAt } }, error: null });
+    await expect(assertPurchaseIdentity("synthetic-user")).rejects.toThrow("IDENTITY_REQUIRED");
+  });
+  it("rejects provider errors rather than bypassing the gate", async () => {
+    mocks.getUserById.mockResolvedValue({ data: { user: null }, error: new Error("test") });
+    await expect(assertPurchaseIdentity("synthetic-user")).rejects.toThrow("IDENTITY_REQUIRED");
+  });
+  it("allows confirmed contacts and valid CPF", async () => {
+    mocks.getUserById.mockResolvedValue({ data: { user: { phone: "5511999999999", phone_confirmed_at: confirmedAt, email_confirmed_at: confirmedAt } }, error: null });
+    await expect(assertPurchaseIdentity("synthetic-user")).resolves.toBeUndefined();
+  });
+  it("preserves CPF gate while phone feature remains disabled", async () => {
+    vi.stubEnv("FRANCO_REQUIRE_VERIFIED_PHONE", "false");
+    mocks.from.mockImplementation(() => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }));
+    await expect(assertPurchaseIdentity("synthetic-user")).rejects.toThrow("IDENTITY_REQUIRED");
+    expect(mocks.getUserById).not.toHaveBeenCalled();
   });
 });
