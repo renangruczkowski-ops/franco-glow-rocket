@@ -1,3 +1,4 @@
+import { SupportPlainText } from "@/components/support-plain-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -107,7 +108,7 @@ function SupportPage() {
             {data.tickets.map(ticket => (
               <button key={ticket.id} type="button" data-track="support:abrir-chamado" data-track-event="support_click" onClick={() => setSelected(ticket.id)} className={`w-full rounded-lg border p-5 text-left transition-colors ${selected === ticket.id ? "border-brand bg-accent" : "border-border bg-surface hover:bg-accent/50"}`}>
                 <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold">#{ticket.ticket_number} · {ticket.subject}</p>
+                  <p className="font-semibold">#{ticket.ticket_number} · <SupportPlainText text={ticket.subject} /></p>
                   <Badge variant={ticket.status === "closed" ? "outline" : "default"}>{ticket.status === "closed" ? "Encerrado" : "Aberto"}</Badge>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{ticket.category} · {new Date(ticket.created_at).toLocaleString("pt-BR")}</p>
@@ -118,14 +119,14 @@ function SupportPage() {
             {activeTicket ? (
               <>
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="font-display text-lg font-semibold">#{activeTicket.ticket_number} · {activeTicket.subject}</h2>
+                  <h2 className="font-display text-lg font-semibold">#{activeTicket.ticket_number} · <SupportPlainText text={activeTicket.subject} /></h2>
                   {activeTicket.status !== "closed" ? <Button size="sm" variant="ghost" data-track="support:encerrar" data-track-event="support_click" onClick={() => void closeTicket(activeTicket.id)}>Encerrar</Button> : null}
                 </div>
                 <div className="mt-5 max-h-[45vh] space-y-3 overflow-y-auto pr-1">
                   {thread.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma mensagem ainda.</p> : thread.map(item => (
                     <div key={item.id} className={`rounded-lg border border-border p-4 text-sm ${item.sender_kind === "customer" ? "bg-accent/40" : "bg-background"}`}>
                       <p className="text-xs font-semibold uppercase text-muted-foreground">{item.sender_kind === "customer" ? "Você" : "Equipe Franco"}</p>
-                      <p className="mt-2 whitespace-pre-wrap">{item.body}</p>
+                      <p className="mt-2 whitespace-pre-wrap"><SupportPlainText text={item.body} /></p>
                       <p className="mt-2 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("pt-BR")}</p>
                     </div>
                   ))}

@@ -30,4 +30,4 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bunx --no-install vitest run src/lib/signup-security.test.ts src/lib/signup-hook.test.ts src/lib/support-rate-limit.test.ts src/lib/identity.test.ts src/components/auth-page.test.tsx
+      - run: bunx --no-install vitest run src/lib/signup-security.test.ts src/lib/signup-hook.test.ts src/lib/support-rate-limit.test.ts src/lib/identity.test.ts src/components/auth-page.test.tsx src/components/support-plain-text.test.tsx

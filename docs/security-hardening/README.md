@@ -22,3 +22,8 @@ Fontes: OWASP Authentication/MFA Cheat Sheets; Supabase Before User Created (htt
 Build local: npm run build concluído com código 0; nenhuma publicação executada.
 
 Reteste adicional: cinco casos isolados do servidor de compra (gate ativo, falta de contato confirmado, erro de provedor, CPF obrigatório e gate desligado). 30 casos dirigidos aprovados no total; nenhuma chamada a Auth real. O workflow usa bunx --no-install vitest run porque não existe script test no package.json.
+
+## Complemento de auditoria (21/12/2026)
+Leitura de todos os 75 títulos do painel oficial, quatro páginas. 54 tinham marcador comum de sondagem; 43 continham marcação HTML ou JavaScript no título; 16 indicavam concorrência/ausência de limite (categorias sobrepostas). Chamados repetidos de liberação de carteira por conta de teste também foram observados. Não confirma exploração bem-sucedida, autoria ou intenção criminosa. Não foram abertos os detalhes dos chamados para preservar estado de leitura; análise restrita aos títulos e metadados apresentados. Nenhuma conta, ticket ou pagamento alterado. Nenhum conteúdo bruto de clientes ou payload real armazenado neste relatório.
+
+As telas de suporte já renderizavam texto JSX; mantemos essa proteção e centralizamos a renderização em SupportPlainText com testes de regressão. Quotas SQL continuam staged. Referências: OWASP React Security Cheat Sheet e WSTG API Rate Limiting. Próximo passo: confrontar logs e mensagens com acesso autorizado ao backend, verificar autorização e limites no servidor e registrar evidências com minimização de dados.
