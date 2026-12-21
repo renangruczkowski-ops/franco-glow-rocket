@@ -20,3 +20,5 @@ Fontes: OWASP Authentication/MFA Cheat Sheets; Supabase Before User Created (htt
 25 testes dirigidos aprovados em cinco arquivos (validação, UI de cadastro/login, identidade, hook SQL e quota de suporte). Gitleaks 8.30.1: zero achados no histórico de 2 commits e no diretório src. npm audit (árvore resolvida pelo npm, não o lock Bun): 0 críticos, 1 alto (zod), 4 moderados (@esbuild-kit/core-utils, @esbuild-kit/esm-loader, drizzle-kit, esbuild). Atualizações de versão devem ser revisadas/testadas separadamente. Semgrep e Dependabot preparados em CI, ainda não executados em produção. Nenhum dado real ou credencial foi salvo.
 
 Build local: npm run build concluído com código 0; nenhuma publicação executada.
+
+Reteste adicional: cinco casos isolados do servidor de compra (gate ativo, falta de contato confirmado, erro de provedor, CPF obrigatório e gate desligado). 30 casos dirigidos aprovados no total; nenhuma chamada a Auth real. O workflow usa bunx --no-install vitest run porque não existe script test no package.json.
