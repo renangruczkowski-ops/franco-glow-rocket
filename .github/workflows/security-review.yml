@@ -1,0 +1,33 @@
+name: Security review
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Semgrep local rules
+        run: |
+          python -m pip install semgrep
+          semgrep scan --config p/owasp-top-ten --metrics off --error src
+      - name: Gitleaks redacted
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:latest git --redact /repo
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run test -- src/lib/signup-security.test.ts src/lib/signup-hook.test.ts src/lib/support-rate-limit.test.ts src/lib/identity.test.ts src/components/auth-page.test.tsx

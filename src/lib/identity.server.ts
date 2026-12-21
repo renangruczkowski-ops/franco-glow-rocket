@@ -58,6 +58,13 @@ export async function loadIdentityState(db: Db, userId: string) {
 /** Bloqueia compra/recarga de produção quando faltam os dados do responsável. Chamado no servidor. */
 export async function assertPurchaseIdentity(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  if (process.env.FRANCO_REQUIRE_VERIFIED_PHONE === "true") {
+    const { verifiedPhone } = await import("./signup-security");
+    const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+    if (error || !data.user || !data.user.email_confirmed_at || !verifiedPhone(data.user)) {
+      throw new Error("IDENTITY_REQUIRED: Confirme o e-mail e celular antes de comprar.");
+    }
+  }
   const state = await loadIdentityState(supabaseAdmin as never, userId);
   if (state.status !== "data_validated") {
     throw new Error(`${IDENTITY_REQUIRED}: Antes de comprar ou adicionar saldo, confirme os dados do responsável pela conta.`);

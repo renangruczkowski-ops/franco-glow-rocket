@@ -39,11 +39,11 @@ function ContaConfirmada() {
           </div>
           <h1 className="font-display text-3xl font-semibold">Conta confirmada!</h1>
           <p className="mt-4 text-sm leading-6 text-muted-foreground">
-            Seu e-mail foi confirmado com sucesso e sua conta já está ativa.
+            Seu e-mail foi confirmado. Confirme também seu celular antes de comprar.
             Agora é só entrar com seu e-mail e a senha que você criou no cadastro.
           </p>
           <Button asChild className="mt-7 h-11 w-full">
-            <Link to={hasSession ? "/dashboard" : "/login"}>
+            <Link to={hasSession ? "/dashboard/completar-cadastro" : "/login"}>
               {hasSession ? "Ir para o meu painel" : "Entrar na minha conta"}
             </Link>
           </Button>
