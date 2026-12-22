@@ -123,7 +123,7 @@ function NotionSyncPage() {
         <h1 className="font-display text-2xl font-semibold">Sincronização Notion → BMs com Gastos</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           O Notion controla título, categoria, preço, informações e disponibilidade. O site controla vendas, pedidos e entregas.
-          Ativos completos entram automaticamente em BMs com Gastos ao sincronizar; exceções ficam para análise.
+          Ativos entram primeiro na área de revisão. A publicação automática só é liberada quando a escrita no catálogo for autorizada.
           BM vendida no site nunca volta ao estoque. Se a conexão falhar, o catálogo é preservado.
         </p>
       </div>
@@ -138,7 +138,7 @@ function NotionSyncPage() {
             <div className="rounded-lg border border-border bg-surface p-4">
               <p className="text-xs text-muted-foreground">Estado</p>
               <p className="mt-1 flex items-center gap-2 font-semibold">
-                {d.paused ? <><Pause className="h-4 w-4 text-amber-500" /> Pausada</> : <><CheckCircle2 className="h-4 w-4 text-emerald-500" /> Ativa</>}
+                {d.paused ? <><Pause className="h-4 w-4 text-amber-500" /> Pausada</> : d.connectionMode === "missing" ? <><AlertTriangle className="h-4 w-4 text-amber-500" /> Sem API</> : d.automaticEnabled ? <><CheckCircle2 className="h-4 w-4 text-emerald-500" /> Agendamento habilitado</> : <><CheckCircle2 className="h-4 w-4 text-muted-foreground" /> Modo manual</>}
               </p>
             </div>
             <div className="rounded-lg border border-border bg-surface p-4">
@@ -153,6 +153,14 @@ function NotionSyncPage() {
               <p className="text-xs text-muted-foreground">Conflitos pendentes</p>
               <p className="mt-1 font-semibold tabular-nums">{d.conflicts.length}</p>
             </div>
+          </div>
+
+          <div className="rounded-lg border border-border bg-surface p-4 text-sm">
+            <h2 className="font-semibold">Configuração desta cópia</h2>
+            <p className="mt-2">API: {d.connectionMode === "direct" ? "Token direto presente (acesso ainda deve ser validado)" : d.connectionMode === "gateway" ? "Conector antigo configurado" : "Credenciais não configuradas no servidor"}</p>
+            <p>Rotina de 30 minutos: {d.automaticEnabled ? "Habilitada (depende do cron autenticado em produção)" : "Desabilitada"}</p>
+            <p>Estoque público: {d.stockWriteEnabled ? "Escrita autorizada" : "Protegido — somente revisão"}</p>
+            {!d.stockWriteEnabled && <p className="mt-2 text-amber-600">A importação pode ser consultada e revisada sem republicar produtos da mesma base em duas lojas.</p>}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -202,7 +210,7 @@ function NotionSyncPage() {
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
               {view === "sync"
-                ? 'Ativos completos entram automaticamente. Os demais aguardam análise.'
+                ? d.stockWriteEnabled ? "Ativos completos podem entrar automaticamente. Os demais aguardam análise." : "Modo de revisão: itens recebidos do Notion não são publicados automaticamente."
                 : "BMs apagadas do Notion (vendidas) ou marcadas como VENDIDOS. Elas saem da vitrine; pedidos e histórico ficam preservados."}
             </p>
             {items.length === 0 ? (
@@ -211,7 +219,7 @@ function NotionSyncPage() {
               <ul className="mt-3 space-y-3">
                 {items.map((p) => {
                   const st = stagingStatus(p);
-                  const canMove = !p.sold_at && !p.missing_since && !p.moved_bm_stock_id && notionBmReviewReasons(p).length === 0;
+                  const canMove = d.stockWriteEnabled && !p.sold_at && !p.missing_since && !p.moved_bm_stock_id && notionBmReviewReasons(p).length === 0;
                   return (
                     <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3">
                       <div className="min-w-0">

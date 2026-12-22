@@ -28,6 +28,13 @@ export const getNotionSyncStatus = createServerFn({ method: "GET" })
     const syncSettings = (settings?.value ?? {}) as { paused?: boolean; last_success_at?: string | null };
     return {
       paused: syncSettings.paused === true,
+      connectionMode: process.env["NOTION_DIRECT_API_KEY"]?.trim()
+        ? "direct" as const
+        : process.env["LOVABLE_API_KEY"]?.trim() && process.env["NOTION_API_KEY"]?.trim()
+          ? "gateway" as const
+          : "missing" as const,
+      automaticEnabled: process.env["NOTION_SYNC_AUTO_ENABLED"] === "true",
+      stockWriteEnabled: process.env["NOTION_STOCK_WRITE_ENABLED"] === "true",
       lastSuccessAt: syncSettings.last_success_at ?? null,
       runs: runs ?? [],
       conflicts: conflicts ?? [],
@@ -42,6 +49,9 @@ export const moveNotionItemToProducts = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     const db = await requireContentAdmin(context);
+    if (process.env["NOTION_STOCK_WRITE_ENABLED"] !== "true") {
+      throw new Error("A publicacao de BMs esta bloqueada no modo de revisao desta copia.");
+    }
     const { data: item, error: readError } = await db
       .from("notion_sync_items")
       .select("id, notion_page_id, title, category, price_cents, info, available, moved_bm_stock_id, sold_at, missing_since")

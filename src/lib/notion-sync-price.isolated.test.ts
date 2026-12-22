@@ -21,7 +21,7 @@ vi.mock("@/integrations/supabase/client.server", () => {
 });
 
 import { runNotionSync } from "./notion-sync.server";
-import { getNotionSyncStatus } from "./notion-sync.functions";
+import { getNotionSyncStatus, moveNotionItemToProducts } from "./notion-sync.functions";
 
 type Row = Record<string, unknown>;
 type Result = { data: Row | Row[] | null; error: null; count: number };
@@ -111,6 +111,7 @@ function fakeNotion(value: number | null) {
 
 type AdminStatus = { pendingReview: Row[] };
 const readAdmin = getNotionSyncStatus as unknown as (input: { context: object }) => Promise<AdminStatus>;
+const moveAdmin = moveNotionItemToProducts as unknown as (input: { context: object; data: { id: string } }) => Promise<unknown>;
 
 beforeEach(() => {
   vi.stubEnv("LOVABLE_API_KEY", "fictional-test-only");
@@ -121,6 +122,23 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("Notion Valor → área Sincronização Notion → leitura do Admin (isolado)", () => {
+  it("informa o modo real sem devolver credenciais ao navegador", async () => {
+    vi.stubEnv("NOTION_DIRECT_API_KEY", "fictional-secret-notion");
+    vi.stubEnv("NOTION_SYNC_AUTO_ENABLED", "true");
+    vi.stubEnv("NOTION_STOCK_WRITE_ENABLED", "false");
+    const db = memoryDb(); state.db = db;
+    const status = await readAdmin({ context: {} }) as AdminStatus & { connectionMode: string; automaticEnabled: boolean; stockWriteEnabled: boolean };
+    expect(status).toMatchObject({ connectionMode: "direct", automaticEnabled: true, stockWriteEnabled: false });
+    expect(JSON.stringify(status)).not.toContain("fictional-secret-notion");
+  });
+
+  it("impede publicacao manual de BMs na copia protegida", async () => {
+    vi.stubEnv("NOTION_STOCK_WRITE_ENABLED", "false");
+    const db = memoryDb(); state.db = db;
+    await expect(moveAdmin({ context: {}, data: { id: ITEM_ID } })).rejects.toThrow("modo de revisao");
+    expect(db.writes).toHaveLength(0);
+  });
+
   it("a copia guarda o Notion em staging sem modificar bm_stock quando a publicacao nao foi autorizada", async () => {
     vi.stubEnv("NOTION_STOCK_WRITE_ENABLED", "false");
     const db = memoryDb(); state.db = db;

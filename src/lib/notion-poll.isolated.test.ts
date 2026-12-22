@@ -27,7 +27,7 @@ function memorySettings(initial: Record<string, unknown>) {
       then: <T>(resolve: (result: unknown) => T) => {
         const matches = filters.every((f) => {
           if (f.field === "key") return f.expected === "notion_sync";
-          if (f.field === "value") return JSON.stringify(value) === JSON.stringify(f.expected);
+          if (f.field === "value") return JSON.stringify(value) === f.expected;
           return false;
         });
         if (update !== null && matches) {
@@ -97,6 +97,16 @@ describe("Notion scheduler (isolated; never contacts live stock)", () => {
       pollNotionIfDue(store.db, NOW),
     ]);
     expect(results.map((r) => r.status).sort()).toEqual(["locked", "synced"]);
+    expect(mocked.run).toHaveBeenCalledTimes(1);
+  });
+  it("keeps the next retry safe when Notion fails", async () => {
+    vi.stubEnv("NOTION_SYNC_AUTO_ENABLED", "true");
+    vi.stubEnv("NOTION_DIRECT_API_KEY", "fictional-test-key");
+    mocked.run.mockRejectedValue(new Error("fictional provider error"));
+    const store = memorySettings({ paused: false });
+    expect(await pollNotionIfDue(store.db, NOW)).toEqual({ status: "error" });
+    expect(store.getValue()).not.toHaveProperty("auto_lease_id");
+    expect(await pollNotionIfDue(store.db, NOW + 5 * 60_000)).toEqual({ status: "not_due" });
     expect(mocked.run).toHaveBeenCalledTimes(1);
   });
 });

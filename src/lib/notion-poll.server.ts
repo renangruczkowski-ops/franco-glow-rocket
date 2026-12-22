@@ -60,7 +60,7 @@ export async function pollNotionIfDue(db: Db, now = Date.now()) {
     .from("site_settings")
     .update({ value: claimed })
     .eq("key", "notion_sync")
-    .eq("value", stored.value as never)
+    .eq("value", JSON.stringify(stored.value))
     .select("key");
   if (claimError || !updated?.length) return { status: "locked" as const };
 
@@ -86,7 +86,7 @@ export async function pollNotionIfDue(db: Db, now = Date.now()) {
         .from("site_settings")
         .update({ value: rest })
         .eq("key", "notion_sync")
-        .eq("value", current.value as never);
+        .eq("value", JSON.stringify(current.value));
     }
   }
 }

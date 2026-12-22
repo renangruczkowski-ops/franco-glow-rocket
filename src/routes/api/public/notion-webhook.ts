@@ -62,7 +62,7 @@ export const Route = createFileRoute("/api/public/notion-webhook")({
           if (!/^[A-Za-z0-9_-]{16,200}$/.test(token)) return new Response("invalid token", { status: 400 });
           const value = { ...cfg, pending_token: token, pending_verified: true, pending_received_at: new Date().toISOString(), setup_nonce_hash: null, setup_expires_at: null };
           // Compare-and-swap consumes the authorization exactly once, including concurrent requests.
-          const { data: updated, error } = await supabaseAdmin.from("site_settings").update({ value, is_public: false }).eq("key", "notion_webhook").eq("value", stored?.value as never).select("key");
+          const { data: updated, error } = await supabaseAdmin.from("site_settings").update({ value, is_public: false }).eq("key", "notion_webhook").eq("value", JSON.stringify(stored?.value)).select("key");
           if (error) return new Response("Retry", { status: 503 });
           if (!updated?.length) return new Response("setup already consumed", { status: 409 });
           return Response.json({ ok: true, pending: true });
