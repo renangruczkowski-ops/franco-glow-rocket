@@ -18,8 +18,32 @@ import { extractBmCode } from "./notion-bm-code";
 import { moveEligibleNotionBm } from "./notion-bm-move.server";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/notion";
+const NOTION_API_URL = "https://api.notion.com";
 const DATA_SOURCE_ID = "238dc30a-318d-82d5-b333-872fff5aaf43";
 const NOTION_VERSION = "2025-09-03";
+
+/** Never send the integration token to the browser or the Lovable connector gateway. */
+function notionConnection() {
+  const directKey = process.env["NOTION_DIRECT_API_KEY"]?.trim();
+  const sourceId = process.env["NOTION_DATA_SOURCE_ID"]?.trim() || DATA_SOURCE_ID;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sourceId)) {
+    throw new Error("Identificador da base do Notion invalido no servidor.");
+  }
+  if (directKey) {
+    return {
+      url: `${NOTION_API_URL}/v1/data_sources/${sourceId}/query`,
+      headers: { Authorization: `Bearer ${directKey}`, "Notion-Version": NOTION_VERSION, "Content-Type": "application/json" },
+    };
+  }
+  // Backwards compatibility while existing installations move to direct API access.
+  const lovableKey = process.env["LOVABLE_API_KEY"]?.trim();
+  const notionKey = process.env["NOTION_API_KEY"]?.trim();
+  if (!lovableKey || !notionKey) throw new Error("Conexao com o Notion nao esta configurada no servidor: defina NOTION_DIRECT_API_KEY.");
+  return {
+    url: `${GATEWAY_URL}/v1/data_sources/${sourceId}/query`,
+    headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": notionKey, "Notion-Version": NOTION_VERSION, "Content-Type": "application/json" },
+  };
+}
 
 export type NotionBmRow = {
   notionPageId: string;
@@ -43,18 +67,6 @@ type SyncSummary = {
   conflictRegistrationFailures: number;
   details: string[];
 };
-
-function notionHeaders() {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const notionKey = process.env["NOTION_API_KEY"];
-  if (!lovableKey || !notionKey) throw new Error("Conexão com o Notion não está configurada no servidor.");
-  return {
-    Authorization: `Bearer ${lovableKey}`,
-    "X-Connection-Api-Key": notionKey,
-    "Notion-Version": NOTION_VERSION,
-    "Content-Type": "application/json",
-  };
-}
 
 function richText(value: unknown): string {
   if (!Array.isArray(value)) return "";
@@ -87,14 +99,14 @@ function mapPage(page: Record<string, unknown>): NotionBmRow | null {
 }
 
 export async function fetchNotionBms(): Promise<NotionBmRow[]> {
-  const headers = notionHeaders();
+  const { url, headers } = notionConnection();
   const rows: NotionBmRow[] = [];
   let cursor: string | undefined;
   let complete = false;
   for (let page = 0; page < 20; page++) {
     const body: Record<string, unknown> = { page_size: 100 };
     if (cursor) body["start_cursor"] = cursor;
-    const res = await fetch(`${GATEWAY_URL}/v1/data_sources/${DATA_SOURCE_ID}/query`, {
+    const res = await fetch(url, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
@@ -204,7 +216,10 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
       summary.details.push(`Conflito NÃO registrado: ${result.error}`);
     }
   };
+  // Cloned stores stage products by default; publishing requires explicit stock ownership approval.
+  const stockWriteEnabled = process.env["NOTION_STOCK_WRITE_ENABLED"] === "true";
   const autoMove = async (row: NotionBmRow) => {
+    if (!stockWriteEnabled) return;
     try {
       const result = await moveEligibleNotionBm(db, row.notionPageId, actorId);
       if (result.moved) summary.details.push(`Entrada automática em BMs com Gastos: ${row.title}`);
@@ -286,7 +301,7 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
       // BM da loja desvinculada do Notion (ex.: apagada por engano) voltando como
       // página nova: religa pelo código do título, sem duplicar nem mudar visibilidade.
       const code = extractBmCode(row.title);
-      if (code) {
+      if (stockWriteEnabled && code) {
         const { data: unlinked } = await db.from("bm_stock")
           .select("id, title, status").is("notion_page_id", null).neq("status", "sold");
         const hits = (unlinked ?? []).filter((s: any) => extractBmCode(s.title) === code);
@@ -367,7 +382,7 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
     if (!item.moved_bm_stock_id) await autoMove(row);
 
     // Se já foi movido para os produtos, reflete no bm_stock (BM vendida nunca reabre).
-    if (item.moved_bm_stock_id) {
+    if (stockWriteEnabled && item.moved_bm_stock_id) {
       const stock = stockById.get(item.moved_bm_stock_id as string);
       if (!stock) continue;
       const isSoldOnSite = stock.status === "sold";
@@ -403,7 +418,7 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
         .update({ missing_since: s.missing_since ?? now, sold_at: s.sold_at ?? now, available: false }).eq("id", s.id);
       if (error) continue;
     }
-    if (s.moved_bm_stock_id) {
+    if (stockWriteEnabled && s.moved_bm_stock_id) {
       const stock = stockById.get(s.moved_bm_stock_id as string);
       // Vínculo antigo (página recriada no Notion): se a BM está ligada a outra página
       // que continua no Notion, este registro velho nunca esconde a BM.

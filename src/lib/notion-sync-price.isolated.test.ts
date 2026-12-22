@@ -115,11 +115,21 @@ const readAdmin = getNotionSyncStatus as unknown as (input: { context: object })
 beforeEach(() => {
   vi.stubEnv("LOVABLE_API_KEY", "fictional-test-only");
   vi.stubEnv("NOTION_API_KEY", "fictional-test-only");
+  vi.stubEnv("NOTION_STOCK_WRITE_ENABLED", "true");
   vi.stubGlobal("fetch", vi.fn(() => { throw new Error("Network disabled in isolated test"); }));
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("Notion Valor → área Sincronização Notion → leitura do Admin (isolado)", () => {
+  it("a copia guarda o Notion em staging sem modificar bm_stock quando a publicacao nao foi autorizada", async () => {
+    vi.stubEnv("NOTION_STOCK_WRITE_ENABLED", "false");
+    const db = memoryDb(); state.db = db;
+    fakeNotion(147);
+    await runNotionSync(db, "manual", null);
+    expect(db.writes.filter((write) => write.table === "bm_stock")).toHaveLength(0);
+    expect(db.tables["notion_sync_items"]).toHaveLength(1);
+  });
+
   it("BM completa entra automaticamente e repetir não duplica", async () => {
     const db = memoryDb(); state.db = db;
     const info = "GASTOS TOTAIS: R$ 500,00\nANO DE CRIAÇÃO: 2023\nCONTAS DE ANÚNCIOS: 1\nCA01:\nGastos: R$ 500,00\nLimite Meta: R$ 100,00";

@@ -47,6 +47,14 @@ export const Route = createFileRoute("/api/public/cron/asaas-expire")({
           ownerSheet = await (await import("@/lib/sheet-stock-sync.server")).syncSoldToOwnerSheet(supabaseAdmin);
         } catch { ownerSheet = "erro"; }
         console.info("owner-sheet-sync", JSON.stringify(ownerSheet));
+        // Notion: use the existing authenticated minute callback, running at most every 30 minutes.
+        // Disabled by default; clone stock remains in staging until explicitly approved.
+        try {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { pollNotionIfDue } = await import("@/lib/notion-poll.server");
+          const notion = await pollNotionIfDue(supabaseAdmin);
+          if (notion.status !== "disabled" && notion.status !== "not_due") console.info("notion-poll", notion.status);
+        } catch { console.warn("notion-poll", "failed"); }
         // Sandbox shares the existing authenticated minute callback; no new polling job.
         let sandbox = "ok";
         try {
