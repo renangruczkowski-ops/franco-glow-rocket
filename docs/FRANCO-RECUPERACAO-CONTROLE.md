@@ -26,7 +26,7 @@ Atualizado: 2026-12-23. Qualquer agente deve ler este arquivo primeiro. Não sal
 - Schema: `supabase/migrations` idêntica à da cópia original (102 arquivos, 0 diferenças).
 - Qualidade: tsc sem erros; 146 arquivos / 1030 testes aprovados (inclui 9 testes das funções de servidor do histórico: acesso só Super Admin, falha de consulta ≠ lista vazia, busca sanitizada, paginação, exportação cancelada sem auditoria); build ok em 38e9832.
 - Varredura local: sem segredos no repositório; nenhum CSV/DPAPI/.env versionado.
-- `bun audit`: 12 vulnerabilidades (4 altas: `ws` e `domutils` transitivos/ferramentas; `zod` direto 3.25.76 — corrigido só em 4.6.6+, migração de versão maior a planejar). Nenhuma foi alterada.
+- `bun audit`: de 12 para 8 vulnerabilidades (3 altas) após `bun audit fix` (só lockfile, mesmas faixas de versão; tsc, 1030 testes e build ok). Restam, bloqueadas por faixas de dependentes: `domutils` (2 altas, via `htmlparser2`), `esbuild` 0.18 (via `@esbuild-kit`, ferramenta de dev) e `zod` 3.25.76 (alta; exige 4.6.6+, migração de versão maior a planejar). Avaliação do `zod`: o webhook público de pagamento valida HMAC, limita corpo a 64 KB e tem limite por IP; os únicos `z.record/z.array` sem `.max` com entrada externa são formulários só de administrador; não há entrada pública sem limite → risco prático baixo, sem alteração de código.
 
 ## NÃO feito / não comprovado
 - Nenhuma consulta ao Lovable Cloud foi feita pelo Claude Code (sem conector). Contagens do banco citadas em outros documentos vêm do ChatGPT e de `RECUPERACAO-DADOS-OFICIAL`; contagens por estatística do Postgres podem ser estimativas — rodar A1.
