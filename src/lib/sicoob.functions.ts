@@ -108,7 +108,8 @@ export const checkSicoobTest = createServerFn({ method: "POST" })
     try {
       const { data: att } = await db.from("payment_attempts").select("environment").eq("external_reference", `sicoob:${txid}`).maybeSingle();
       providerStatus = (await sicoobPix.getCob(att?.environment === "production" ? "production" : "sandbox", txid)).status;
-      result = (await applySicoobCob(txid)).result ?? null;
+      const applied = await applySicoobCob(txid);
+      result = applied.matched ? applied.result : null;
     } catch (e) { error = friendly(e, SicoobError as never); }
     const { data: order } = await db.from("orders").select("status,payment_status,paid_at").eq("id", data.orderId).maybeSingle();
     const { data: items } = await db.from("order_items").select("id").eq("order_id", data.orderId);
