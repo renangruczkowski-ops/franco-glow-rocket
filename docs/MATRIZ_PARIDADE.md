@@ -68,3 +68,9 @@ Fonte: páginas públicas do oficial renderizadas com Playwright (desktop 1440×
 | Diferenças na captura local da cópia | **Causa do ambiente, não de código**: (1) logo vem do CDN de assets do Lovable (`/__l5e/assets-v1`), ausente localmente; (2) itens do menu Loja/Mais vendidos/Proxy/Parcerias/Instagram dependem de `section_visibility` no banco; (3) aviso "nenhum fornecedor de e-mail temporário configurado" = chave do provedor ausente | confirmar com a cópia publicada/banco |
 | Páginas dependentes de dados (home completa, loja, produtos, BMs) | **Não verificado**: vazias sem banco (home 1014 px vs 3788 px no oficial); títulos `<title>` de todas as 9 páginas conferem com o oficial | `docs/paridade/oficial-publico-2026-12-23.json` |
 | Painel `/admin` do oficial | **Não verificado**: exige sessão autorizada no navegador do desktop | — |
+
+## Divergências intencionais (decisão de segurança; não "corrigir" sem decisão do dono)
+| Página | Oficial (23/12/2026) | Cópia | Motivo | Evidência |
+|---|---|---|---|---|
+| `/cadastro` | Botão "Continuar com Google"; seletor Pessoa física/jurídica; campo CPF; sem aviso | Só usuário, celular, e-mail, senha; aviso "CPF será solicitado somente antes da compra"; sem Google nem PJ no cadastro | Pedido do dono: navegação e cadastro sem CPF, CPF só na compra; só Gmail/Outlook/iCloud; celular obrigatório; criação por e-mail+senha (`docs/security-hardening/README.md`, passo 3). PF/PJ continua em "Dados do responsável", exigido na compra | `oficial-2026-12-23/cadastro-desktop.jpg` × `copia-local-2026-12-23/cadastro-desktop.jpg` |
+Layout, tipografia, cores e hero do cadastro são idênticos; o logo quebrado na captura local é o CDN de assets (ver acima). Reverter qualquer item exige decisão explícita do dono.
