@@ -33,7 +33,8 @@ Atualizado: 2026-12-23. Qualquer agente deve ler este arquivo primeiro. Não sal
 - Barreiras de backend (hook de cadastro, cota de chamados) **não aplicadas**; `FRANCO_REQUIRE_VERIFIED_PHONE` desligado; Turnstile sem chave.
 - Vínculos cliente↔pedido, itens, entregas, chamados (75), cupons, carteira, fidelidade: sem fonte exportada ainda.
 - Estoque: 25 unidades só no backup DPAPI (preso à conta Windows); no banco há 6 itens.
-- Comparação visual/funcional integral com o site oficial, Playwright, Notion/Drive/Obsidian/agente de suporte: não executados nesta etapa.
+- Comparação com o oficial: feita para rotas (17/17 existem), menu/rodapé (conferem), `<title>` (9/9 conferem) e página estática `/email-temporario` (visual idêntico); ver `docs/MATRIZ_PARIDADE.md` e `docs/paridade/`. **Não feita:** páginas dependentes de dados (precisam do banco), painel `/admin` do oficial (exige sessão autorizada) e catálogo (oficial 12 públicos × cópia 14 visíveis → consulta A18). Notion/Drive/Obsidian/agente de suporte: não executados.
+- Acesso de rede: ambiente pessoal `franco-glow-rocket` criado com `francocontingencia.com` e `www.francocontingencia.com` liberados (leitura de páginas públicas).
 
 ## Próximas ações (ordem)
 1. ChatGPT/Lovable executa a Parte 1 de `docs/LOVABLE-CLOUD-PENDENCIAS.md` e devolve resultados; atualizar este arquivo.
