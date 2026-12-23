@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { LegacyOrdersHistory } from "@/components/admin-legacy-history";
 import { AdminOrderAsset } from "@/components/admin-order-asset";
 import { QueryErrorState } from "@/components/query-state";
 import {
@@ -294,6 +295,7 @@ function OrdersPage() {
           )}
         </DialogContent>
       </Dialog>
+      <LegacyOrdersHistory />
     </AdminSection>
   );
 }

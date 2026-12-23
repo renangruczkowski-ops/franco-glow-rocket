@@ -19,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { listCustomers, setCustomerBlocked } from "@/lib/admin-modules.functions";
 import { addCustomerNote, getCustomerDetail, setCustomerTag } from "@/lib/admin-crm.functions";
 import { createUserAccount, endCustomerSessions, sendPasswordReset, setUserPassword, updateCustomer } from "@/lib/admin-records.functions";
+import { LegacyCustomersHistory } from "@/components/admin-legacy-history";
 import { ProxyAccess } from "@/components/proxy-access";
 import { listWalletTopupAccess, setWalletTopupUnlock } from "@/lib/wallet-topup-access.functions";
 
@@ -361,6 +362,7 @@ function CustomersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <LegacyCustomersHistory />
     </AdminSection>
   );
 }
