@@ -1,3 +1,4 @@
+import { SupportPlainText } from "@/components/support-plain-text";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SUPPORT_POLL_MS, formatUpdatedAt, supportLiveOptions } from "@/lib/support-live";
@@ -122,7 +123,7 @@ function SupportPage() {
           ["Tempo médio", metrics.data?.averageResolutionHours === null || metrics.data?.averageResolutionHours === undefined ? "Sem dados" : `${metrics.data.averageResolutionHours}h`, Clock, "text-primary"]] as const).map(([name, value, Icon, tone]) => (
           <div key={name} className="sup-card sup-fade rounded-xl border border-primary/25 bg-surface p-4 shadow-sm">
             <div className="flex items-center justify-between"><p className="text-xs uppercase tracking-wide text-muted-foreground">{name}</p><Icon className={`size-4 ${tone}`} /></div>
-            <div className="mt-1 text-2xl font-semibold">{metrics.isLoading ? <Skeleton className="h-7 w-12" /> : value}</div>
+            <p className="mt-1 text-2xl font-semibold">{metrics.isLoading ? <Skeleton className="h-7 w-12" /> : value}</p>
           </div>
         ))}
       </div>
@@ -161,7 +162,7 @@ function SupportPage() {
                       <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${STATUS_TONE[ticket.status] ?? "border-border text-muted-foreground"}`}>{STATUS_LABEL[ticket.status] ?? ticket.status}</span>
                       {unread.data?.byTicket[ticket.id] && <span className="rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-destructive-foreground">{unread.data.byTicket[ticket.id] === "new" ? "Novo" : "Mensagem não lida"}</span>}
                     </div>
-                    <p className="mt-2 break-words text-base font-semibold">{ticket.subject}</p>
+                    <p className="mt-2 break-words text-base font-semibold"><SupportPlainText text={ticket.subject} /></p>
                     <p className="mt-1 flex min-w-0 items-center gap-1 text-sm"><UserRound className="size-3.5 shrink-0 text-primary" /><span className="truncate">{ticket.customer}</span><span className="hidden truncate text-xs text-muted-foreground sm:inline">· {ticket.customerEmail}</span></p>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Clock className="size-3" />Aberto {new Date(ticket.created_at).toLocaleString("pt-BR")}</span>{last && <span>Última resposta {new Date(last).toLocaleString("pt-BR")}</span>}</p>
                   </div>
@@ -205,7 +206,7 @@ function SupportPage() {
             {data?.quickReplies.map((item) => (
               <li key={item.id} className="sup-card flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background p-3 text-sm">
                 <div className="min-w-0">
-                  <div className="font-medium">{item.title} {!item.active && <Badge variant="outline">Inativa</Badge>}</div>
+                  <p className="font-medium">{item.title} {!item.active && <Badge variant="outline">Inativa</Badge>}</p>
                   <p className="text-xs text-muted-foreground">{item.body.slice(0, 120)}</p>
                 </div>
                 <div className="flex gap-2">
@@ -225,7 +226,7 @@ function SupportPage() {
             <QueryErrorState error={thread.error} onRetry={() => void thread.refetch()} retrying={thread.isFetching} what="a conversa do chamado" />
           ) : thread.data && (
             <div className="space-y-4 text-sm">
-              <p className="font-medium">{thread.data.ticket.subject}</p>
+              <p className="font-medium"><SupportPlainText text={thread.data.ticket.subject} /></p>
               {thread.data.ticket.status !== "closed" && <p className="text-xs text-muted-foreground" aria-live="polite">{thread.isRefetchError ? "Não foi possível atualizar agora; tentaremos de novo em instantes." : `Atualiza automaticamente · última atualização ${formatUpdatedAt(thread.dataUpdatedAt)}`}</p>}
               <div className="space-y-2">
                 {thread.data.messages.map((m) => {
@@ -234,7 +235,7 @@ function SupportPage() {
                   <div key={m.id} className={`flex ${team ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[88%] rounded-xl border p-3 ${team ? "border-primary/40 bg-primary/10" : "border-border bg-background"}`}>
                       <p className={`flex items-center gap-1 text-xs font-semibold ${team ? "text-primary" : "text-muted-foreground"}`}>{team ? <Headset className="size-3.5" /> : <UserRound className="size-3.5" />}{team ? "Equipe Franco" : "Cliente"} <span className="font-normal text-muted-foreground">· {new Date(m.created_at).toLocaleString("pt-BR")}</span></p>
-                      <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{m.body}</p>
+                      <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]"><SupportPlainText text={m.body} /></p>
                     </div>
                   </div>
                   );

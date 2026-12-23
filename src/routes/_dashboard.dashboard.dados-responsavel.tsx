@@ -6,6 +6,7 @@ import { LoaderCircle, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardPageHeader } from "@/components/dashboard-shell";
 import { Button } from "@/components/ui/button";
+import { PhoneConfirmation } from "@/components/phone-confirmation";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +65,7 @@ function ResponsiblePage() {
   return <>
     <DashboardPageHeader title="Dados do responsável" description="Exigidos antes da primeira compra ou adição de saldo real." />
     <div className="max-w-xl space-y-4">
+      <PhoneConfirmation />
       <div className="rounded-lg border border-border bg-surface p-5 text-sm">
         <div className="flex items-center gap-2"><ShieldCheck className="size-5 text-brand-light" /><span className="font-medium">Situação:</span>
           {q.isPending ? <span className="text-muted-foreground">Carregando…</span> : st?.status === "data_validated" ? <Badge variant="secondary">Dados informados e validados</Badge> : <Badge variant="outline">Pendente</Badge>}
