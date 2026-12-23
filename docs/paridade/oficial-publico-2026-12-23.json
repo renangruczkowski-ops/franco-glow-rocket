@@ -1,0 +1,167 @@
+{
+ "fonte": "https://francocontingencia.com (páginas públicas, sem login)",
+ "coletado_em": "2026-12-23",
+ "viewports": {
+  "desktop": "1440x900",
+  "mobile": "390x844"
+ },
+ "paginas": {
+  "/": {
+   "titulo": "Franco Contingência | Ativos digitais a pronta entrega",
+   "h1": [
+    "Sua operação pronta para continuar crescendo."
+   ],
+   "altura_desktop": 3788,
+   "altura_mobile": 8330,
+   "erro": null
+  },
+  "/loja": {
+   "titulo": "Loja de ativos | Franco Contingência",
+   "h1": [
+    "Catálogo"
+   ],
+   "altura_desktop": 3271,
+   "altura_mobile": 5918,
+   "erro": null
+  },
+  "/mais-vendidos": {
+   "titulo": "Mais vendidos | Franco Contingência",
+   "h1": [
+    "Tops Franco"
+   ],
+   "altura_desktop": 2683,
+   "altura_mobile": 5356,
+   "erro": null
+  },
+  "/bms-com-gastos": {
+   "titulo": "BMs com Gastos | Franco Contingência",
+   "h1": [
+    "Business Managers\ncom histórico real de gastos"
+   ],
+   "altura_desktop": 1692,
+   "altura_mobile": 3175,
+   "erro": null
+  },
+  "/parcerias": {
+   "titulo": "Parcerias | Franco Contingência × Lauth",
+   "h1": [
+    "Franco × Lauth"
+   ],
+   "altura_desktop": 2194,
+   "altura_mobile": 3537,
+   "erro": null
+  },
+  "/email-temporario": {
+   "titulo": "E-mail Temporário | Franco Contingência",
+   "h1": [
+    "E-mail temporário\nrápido e seguro"
+   ],
+   "altura_desktop": 1287,
+   "altura_mobile": 1991,
+   "erro": null
+  },
+  "/login": {
+   "titulo": "Entrar | Franco Contingência",
+   "h1": [
+    "Ativos prontos. Operação sem parar."
+   ],
+   "altura_desktop": 900,
+   "altura_mobile": 844,
+   "erro": null
+  },
+  "/cadastro": {
+   "titulo": "Criar conta | Franco Contingência",
+   "h1": [
+    "Ativos prontos. Operação sem parar."
+   ],
+   "altura_desktop": 996,
+   "altura_mobile": 1080,
+   "erro": null
+  },
+  "/produto/213": {
+   "titulo": "🔥 BM Verificada • WhatsApp API Oficial • 250 Disparos/Dia | Franco Contingência",
+   "h1": [
+    "🔥 BM Verificada • WhatsApp API Oficial • 250 Disparos/Dia"
+   ],
+   "altura_desktop": 4672,
+   "altura_mobile": 7687,
+   "erro": null
+  }
+ },
+ "produtos_publicos": [
+  {
+   "id": 213,
+   "nome": "🔥 BM Verificada • WhatsApp API Oficial • 250 Disparos/Dia"
+  },
+  {
+   "id": 214,
+   "nome": "🔥 BM Antiga • 3 Contas de Anúncios + Instagram e Página"
+  },
+  {
+   "id": 216,
+   "nome": "🇧🇷🔥 BM VERIFICADA DROP ADS | PREMIUM 🔥🇺🇸"
+  },
+  {
+   "id": 222,
+   "nome": "🏅 Perfil Facebook Real Confirmado • Antigo + Aquecido"
+  },
+  {
+   "id": 223,
+   "nome": "🏆 CONTA GOOGLE ADS VERIFICADA 🏆"
+  },
+  {
+   "id": 228,
+   "nome": "🏅 Perfil Antigo Aquecido • E-mail de Criação + 2FA"
+  },
+  {
+   "id": 275,
+   "nome": "🔥 BM 2K DISPAROS C/ PERFIL • FRANCO CONTINGÊNCIA 🔥"
+  },
+  {
+   "id": 276,
+   "nome": "🇺🇸 BM DÓLAR DROP NO LIMITE • FRANCO CONTINGÊNCIA"
+  },
+  {
+   "id": 277,
+   "nome": "🔥BM 2K DISPAROS C/ 2 LINK - FRANCOCONTINGENCIA🔥"
+  },
+  {
+   "id": 280,
+   "nome": "🤖 AUTOMAÇÃO VERIFICAR BMS - 500 POR DIA 🚀"
+  },
+  {
+   "id": 284,
+   "nome": "⚡ BMS 250 DISPARO API OFICIAL • PACOTE 100 UNIDADES ⚡"
+  },
+  {
+   "id": 285,
+   "nome": "⚡ BMS VERIFICADAS DROP ADS • PACOTE 100 UNIDADES ⚡"
+  }
+ ],
+ "menu": [
+  "Loja -> /loja?categoria=&q=&ordem=vendas&estoque=false&pagina=1",
+  "BMS com Gastos -> /bms-com-gastos",
+  "Mais vendidos -> /mais-vendidos",
+  "E-mail Temporário -> /email-temporario",
+  "Proxy -> /proxy?plano=",
+  "Parcerias -> /parcerias",
+  " -> https://instagram.com/contingenciafranco",
+  "Entrar -> /login",
+  "Criar conta -> /cadastro"
+ ],
+ "rodape": [
+  " -> /",
+  " -> https://instagram.com/contingenciafranco",
+  "Loja -> /loja?categoria=&q=&ordem=vendas&estoque=false&pagina=1",
+  "BMS com Gastos -> /bms-com-gastos",
+  "Mais vendidos -> /mais-vendidos",
+  "Proxy -> /proxy?plano=",
+  "E-mail Temporário -> /email-temporario",
+  "Parcerias -> /parcerias",
+  "Início -> /",
+  "Área do cliente -> /dashboard",
+  "Atendimento -> /dashboard/suporte",
+  "Ajuda -> /dashboard/ajuda",
+  "Comunidade -> https://chat.whatsapp.com/BYeYgKoGYqkHtUF6EP9lzB"
+ ]
+}

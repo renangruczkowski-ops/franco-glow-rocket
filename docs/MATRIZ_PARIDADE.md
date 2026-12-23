@@ -55,3 +55,14 @@ Responsáveis: Franco (Super Admin, dono dos dados e chaves), Renan (Admin, oper
 - Conferência por IDs confirma zero remanescente de produto, BM, banners, parceiros, cupom, campanha, nível, premiações, atendimento/mensagens/aviso e resposta rápida.
 - Correções de código: campos opcionais não anulam defaults obrigatórios no cadastro genérico; marcação HTML da lista de BMs corrigida. Somente prévia, sem publicação autorizada nesta rodada.
 - Categorias, catálogo real, estoques, endereços e ordenações públicas não alterados.
+
+## Rodada de comparação pública — 23/12/2026 (somente leitura)
+Fonte: páginas públicas do oficial renderizadas com Playwright (desktop 1440×900 e mobile 390×844). Evidência: `docs/paridade/oficial-publico-2026-12-23.json` e capturas em `docs/paridade/oficial-2026-12-23/`.
+
+| Área | Resultado | Evidência |
+|---|---|---|
+| Rotas públicas (17 do oficial: início, loja, BMs com Gastos, mais vendidos, e-mail temporário, parcerias, proxy, login, cadastro, painel, ajuda, suporte, 8 produtos) | **OK**: todas têm rota na cópia | `routeTree.gen.ts` |
+| Menu e rodapé (Loja, BMs com Gastos, Mais vendidos, E-mail Temporário, Proxy, Parcerias, Entrar, Criar conta, Início, Área do cliente, Atendimento, Ajuda, Comunidade) | **OK**: rótulos e link da comunidade conferem | `site-footer`, `site-header`, `platform-links.ts` |
+| Catálogo público | **Diferença a verificar**: oficial mostra 12 produtos; a cópia registrava 14 visíveis | consulta A18 (precisa de banco) |
+| Fidelidade visual da cópia (pixel/tipografia/animações) | **Não verificado**: a cópia depende do banco do Lovable para renderizar dados; sem URL publicada ou acesso, não há como capturá-la | — |
+| Painel `/admin` do oficial | **Não verificado**: exige sessão autorizada no navegador do desktop | — |

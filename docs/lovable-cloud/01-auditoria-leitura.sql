@@ -89,3 +89,13 @@ select jobname, schedule, active from cron.job order by jobname;
 -- A17. Integrações: estado sem expor segredos (NÃO selecionar secret_alias nem notes)
 select provider, environment, status, last_checked_at, left(coalesce(last_error, ''), 80) as ultimo_erro
 from public.api_integrations order by provider, environment;
+
+-- A18. Catálogo público: cópia x oficial (referência: docs/paridade/oficial-publico-2026-12-23.json)
+-- Oficial público em 23/12/2026 = 12 produtos: 213,214,216,222,223,228,275,276,277,280,284,285.
+-- A cópia registrava 14 visíveis. Esta consulta mostra a diferença nos dois sentidos.
+with oficial(id) as (values (213),(214),(216),(222),(223),(228),(275),(276),(277),(280),(284),(285)),
+copia as (select id, name from public.products where visible and active and not coalesce(is_sandbox, false) and deleted_at is null)
+select coalesce(o.id, c.id) as id, c.name,
+       case when o.id is null then 'SO_NA_COPIA' when c.id is null then 'SO_NO_OFICIAL' else 'IGUAL' end as situacao
+from oficial o full join copia c on c.id = o.id
+order by situacao desc, 1;
