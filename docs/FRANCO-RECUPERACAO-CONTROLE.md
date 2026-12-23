@@ -24,7 +24,7 @@ Atualizado: 2026-12-23. Qualquer agente deve ler este arquivo primeiro. Não sal
 - Interface admin do histórico (aba em Clientes e Pedidos; só Super Admin; busca, filtro, paginação, ficha, CSV auditado). Testada por código (unitários), **não** com dados reais.
 - Reforço de cadastro/suporte integrado ao código (domínios, telefone, Turnstile opcional, `SupportPlainText`, gate de contato verificado desligado).
 - Schema: `supabase/migrations` idêntica à da cópia original (102 arquivos, 0 diferenças).
-- Qualidade (após 38e9832): tsc sem erros; 145 arquivos / 1021 testes aprovados; build ok. Documentos novos desta etapa não alteram código.
+- Qualidade: tsc sem erros; 146 arquivos / 1030 testes aprovados (inclui 9 testes das funções de servidor do histórico: acesso só Super Admin, falha de consulta ≠ lista vazia, busca sanitizada, paginação, exportação cancelada sem auditoria); build ok em 38e9832.
 - Varredura local: sem segredos no repositório; nenhum CSV/DPAPI/.env versionado.
 - `bun audit`: 12 vulnerabilidades (4 altas: `ws` e `domutils` transitivos/ferramentas; `zod` direto 3.25.76 — corrigido só em 4.6.6+, migração de versão maior a planejar). Nenhuma foi alterada.
 
