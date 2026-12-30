@@ -46,15 +46,17 @@ export function MemberPromoHero() {
     );
     return () => window.clearInterval(timer);
   }, [banners.length]);
+  const currentBanner = banners[slide];
+  const currentBannerId = currentBanner ? String(currentBanner.id) : null;
+  const currentBannerTitle = currentBanner?.title;
   useEffect(() => {
-    const current = banners[slide];
-    if (current)
+    if (currentBannerId)
       trackEvent("banner_view", {
         entityType: "banner",
-        entityId: String(current.id),
-        metadata: { title: current.title },
+        entityId: currentBannerId,
+        metadata: { title: currentBannerTitle ?? "" },
       });
-  }, [slide, banners]);
+  }, [currentBannerId, currentBannerTitle]);
   if (isLoading || visLoading)
     return (
       <section className="border-b border-border">

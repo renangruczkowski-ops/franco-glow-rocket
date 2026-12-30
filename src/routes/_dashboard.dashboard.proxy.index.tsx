@@ -62,7 +62,7 @@ function ProxyList() {
   const [family, setFamily] = useState("all");
   const [term, setTerm] = useState("");
   const [page, setPage] = useState(1);
-  const rows = q.data ?? [];
+  const rows = useMemo(() => q.data ?? [], [q.data]);
   const counts = useMemo(
     () =>
       rows.reduce<Record<string, number>>(

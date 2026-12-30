@@ -104,7 +104,7 @@ function AssetsCenter() {
   const [status, setStatus] = useState<StatusF>("all");
   const [period, setPeriod] = useState<PeriodF>("all");
   const [detail, setDetail] = useState<AssetRow | null>(null);
-  const rows = q.data ?? [];
+  const rows = useMemo(() => q.data ?? [], [q.data]);
 
   const counts = useMemo(() => {
     const c = Object.fromEntries(CATEGORIES.map((k) => [k, { total: 0, ok: 0 }])) as Record<

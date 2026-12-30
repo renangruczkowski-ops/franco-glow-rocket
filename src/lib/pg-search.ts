@@ -5,11 +5,14 @@
  * ( % e _ ) saem do termo antes de ele entrar na consulta.
  */
 export function safeIlikeTerm(raw: string): string {
-  return raw
-    .replace(/[%,_]/g, " ")
-    .replace(/[(),*"']/g, "")
-    .replace(/[\\]/g, "")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    raw
+      .replace(/[%,_]/g, " ")
+      .replace(/[(),*"']/g, "")
+      .replace(/[\\]/g, "")
+      // eslint-disable-next-line no-control-regex -- remove caracteres de controle de proposito
+      .replace(/[\u0000-\u001f\u007f]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }

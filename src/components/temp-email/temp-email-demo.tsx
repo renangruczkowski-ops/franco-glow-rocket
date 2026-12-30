@@ -326,7 +326,7 @@ export function TempEmailDemo() {
         : nextRefreshAt
           ? Math.max(0, Math.ceil((nextRefreshAt - clock) / 1000))
           : null;
-  const domains = status.data?.ok ? status.data.value.domains : [];
+  const domains = useMemo(() => (status.data?.ok ? status.data.value.domains : []), [status.data]);
   useEffect(() => {
     if (!domain && domains[0]) setDomain(domains[0]);
   }, [domain, domains]);

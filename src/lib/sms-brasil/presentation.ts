@@ -88,6 +88,7 @@ export function smsReport(rows: ReportActivation[], finances: ReportFinance[]) {
   };
 }
 export function csvCell(value: unknown) {
+  // eslint-disable-next-line no-control-regex -- neutraliza formulas em CSV, inclusive apos caracteres de controle
   const text = String(value).replace(/^[\s\u0000-\u001f]*[=+@-]/, "'$&");
   return `"${text.replace(/"/g, '""')}"`;
 }

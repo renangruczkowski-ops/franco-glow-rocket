@@ -1,10 +1,10 @@
-import { getRequestUrl, useSession } from "@tanstack/react-start/server";
+import { getRequestUrl, useSession as openServerSession } from "@tanstack/react-start/server";
 import { TempEmailError } from "./types";
 
 export async function visitorMailboxSession(secret: string | undefined) {
   if (!secret || secret.length < 32)
     throw new TempEmailError("not_configured", "Recebimento temporariamente indisponível.");
-  return useSession<{ address: string | null }>({
+  return openServerSession<{ address: string | null }>({
     name: "franco-mailhihi-visitor",
     password: secret,
     sessionHeader: false,

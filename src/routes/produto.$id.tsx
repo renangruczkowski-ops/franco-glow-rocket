@@ -311,6 +311,7 @@ function ProdutoPage() {
                     <Link to="/cadastro">Criar conta grátis</Link>
                   </Button>
                 )}
+                {/* eslint-disable-next-line no-constant-binary-expression -- aviso "sob encomenda" desligado de proposito */}
                 {false && mto && (
                   <p className="mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm leading-5">
                     {shouldHideMtoLabel(product.id) ? (

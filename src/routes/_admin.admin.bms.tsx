@@ -172,7 +172,7 @@ function BmsAdmin() {
     },
     onError,
   });
-  const rows = q.data ?? [];
+  const rows = useMemo(() => q.data ?? [], [q.data]);
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return rows.filter(

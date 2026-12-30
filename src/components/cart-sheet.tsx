@@ -63,6 +63,7 @@ export function CartSheet() {
                   <div>
                     <p className="text-xs text-brand-light">{line.product.platform}</p>
                     <p className="mt-1 text-sm font-semibold">{line.product.name}</p>
+                    {/* eslint-disable-next-line no-constant-binary-expression -- aviso "sob encomenda" desligado de proposito */}
                     {false && isMadeToOrder(line.product.id) && (
                       <p className="mt-1 text-[11px] font-medium text-warning">
                         {shouldHideMtoLabel(line.product.id)
