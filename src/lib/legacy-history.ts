@@ -183,3 +183,129 @@ export function legacyOrdersCsv(rows: LegacyOrderRow[]): string {
     ),
   ].join("\n");
 }
+
+/* ---- Histórico recuperado: detalhes de pedidos, chamados e carteira (somente leitura) ---- */
+
+export const LEGACY_TICKET_STATUS_LABEL: Record<string, string> = {
+  Aberto: "Aberto",
+  "Em análise": "Em análise",
+  "Aguardando cliente": "Aguardando cliente",
+  Fechado: "Fechado",
+};
+
+export const LEGACY_WALLET_ENTRY_LABEL: Record<string, string> = {
+  purchase: "Compra",
+  topup: "Recarga",
+  refund: "Reembolso",
+  adjustment: "Ajuste",
+  bonus: "Bônus",
+};
+
+export type LegacyOrderDetail = {
+  customerName: string | null;
+  itemsText: string | null;
+  deliveryRecorded: boolean;
+  deliveredAtOriginal: string | null;
+  currentStatus: string | null;
+  currentPayment: string | null;
+};
+type OrderDetailDb = {
+  customer_name: string | null;
+  items_text: string | null;
+  delivery_recorded: boolean;
+  delivered_at_original: string | null;
+  status_original: string | null;
+  payment_original: string | null;
+};
+export const mapLegacyOrderDetail = (r: OrderDetailDb): LegacyOrderDetail => ({
+  customerName: r.customer_name,
+  itemsText: r.items_text,
+  deliveryRecorded: Boolean(r.delivery_recorded),
+  deliveredAtOriginal: r.delivered_at_original,
+  currentStatus: r.status_original,
+  currentPayment: r.payment_original,
+});
+
+export type LegacySupportTicketRow = {
+  ticketNumber: number;
+  status: string;
+  subject: string;
+  customerName: string | null;
+  customerEmail: string | null;
+  openedAtOriginal: string;
+  messageCount: number;
+};
+type SupportTicketDb = {
+  ticket_number: number | string;
+  status_original: string;
+  subject: string;
+  customer_name: string | null;
+  customer_email_normalized: string | null;
+  opened_at_original: string | null;
+  message_count: number | string;
+};
+export const mapLegacySupportTicket = (r: SupportTicketDb): LegacySupportTicketRow => ({
+  ticketNumber: Number(r.ticket_number),
+  status: r.status_original,
+  subject: r.subject,
+  customerName: r.customer_name,
+  customerEmail: r.customer_email_normalized,
+  openedAtOriginal: r.opened_at_original ?? "",
+  messageCount: Number(r.message_count),
+});
+
+export type LegacySupportMessageRow = {
+  position: number;
+  author: string;
+  sentAtOriginal: string;
+  body: string;
+};
+type SupportMessageDb = {
+  position: number | string;
+  author_original: string;
+  sent_at_original: string | null;
+  body: string | null;
+};
+export const mapLegacySupportMessage = (r: SupportMessageDb): LegacySupportMessageRow => ({
+  position: Number(r.position),
+  author: r.author_original,
+  sentAtOriginal: r.sent_at_original ?? "",
+  body: r.body ?? "",
+});
+
+export type LegacyWalletMovementRow = {
+  id: string;
+  occurredAt: string | null;
+  entryType: string;
+  realCents: number;
+  promoCents: number;
+  description: string;
+  environment: string | null;
+  linkedOrderNumber: string | null;
+  linkedEmail: string | null;
+  linkEvidence: string | null;
+};
+type WalletMovementDb = {
+  id: string;
+  occurred_at: string | null;
+  entry_type: string;
+  real_cents: number | string;
+  promo_cents: number | string;
+  description: string | null;
+  environment: string | null;
+  linked_order_number: string | null;
+  linked_email_normalized: string | null;
+  link_evidence: string | null;
+};
+export const mapLegacyWalletMovement = (r: WalletMovementDb): LegacyWalletMovementRow => ({
+  id: r.id,
+  occurredAt: r.occurred_at,
+  entryType: r.entry_type,
+  realCents: Number(r.real_cents),
+  promoCents: Number(r.promo_cents),
+  description: r.description ?? "",
+  environment: r.environment,
+  linkedOrderNumber: r.linked_order_number,
+  linkedEmail: r.linked_email_normalized,
+  linkEvidence: r.link_evidence,
+});

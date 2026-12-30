@@ -9,6 +9,10 @@ import {
   legacySearchTerm,
   mapLegacyCustomer,
   mapLegacyOrder,
+  mapLegacyOrderDetail,
+  mapLegacySupportMessage,
+  mapLegacySupportTicket,
+  mapLegacyWalletMovement,
   pageRange,
 } from "@/lib/legacy-history";
 
@@ -157,4 +161,134 @@ export const exportLegacyHistoryCsv = createServerFn({ method: "POST" })
     if (auditError)
       throw new Error("Exportação cancelada: não foi possível registrar a auditoria.");
     return { csv, rows: list.length };
+  });
+
+/** Detalhes (cliente, itens, entrega) de um pedido histórico. Não inclui conteúdo entregue. */
+export const getLegacyOrderDetail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z.object({ sourceKey: z.string().trim().min(1).max(200) }).parse(d ?? {}),
+  )
+  .handler(async ({ context, data }) => {
+    const db = await superAdmin(context);
+    const { data: row, error } = await db
+      .from("legacy_order_details")
+      .select(
+        "customer_name, items_text, delivery_recorded, delivered_at_original, status_original, payment_original",
+      )
+      .eq("source_key", data.sourceKey)
+      .maybeSingle();
+    if (error) throw new Error("Não foi possível carregar os detalhes do pedido histórico.");
+    return row ? mapLegacyOrderDetail(row) : null;
+  });
+
+export const listLegacySupportTickets = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        page,
+        search,
+        status: z
+          .enum(["all", "Aberto", "Em análise", "Aguardando cliente", "Fechado"])
+          .default("all"),
+      })
+      .parse(d ?? {}),
+  )
+  .handler(async ({ context, data }) => {
+    const db = await superAdmin(context);
+    const { from, to } = pageRange(data.page);
+    let q = db
+      .from("legacy_support_tickets")
+      .select("*", { count: "exact" })
+      .order("ticket_number", { ascending: false })
+      .range(from, to);
+    if (data.status !== "all") q = q.eq("status_original", data.status);
+    const term = legacySearchTerm(data.search);
+    if (term)
+      q = q.or(
+        `subject.ilike.%${term}%,customer_name.ilike.%${term}%,customer_email_normalized.ilike.%${term}%`,
+      );
+    const { data: rows, count, error } = await q;
+    if (error) throw new Error("Não foi possível carregar os chamados históricos.");
+    return {
+      rows: ((rows ?? []) as Parameters<typeof mapLegacySupportTicket>[0][]).map(
+        mapLegacySupportTicket,
+      ),
+      total: count ?? 0,
+      pageSize: LEGACY_PAGE_SIZE,
+    };
+  });
+
+/** Mensagens de um chamado histórico (conteúdo do cliente): a leitura fica registrada na auditoria. */
+export const getLegacySupportTicketMessages = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z.object({ ticketNumber: z.number().int().min(1).max(10_000_000) }).parse(d ?? {}),
+  )
+  .handler(async ({ context, data }) => {
+    const db = await superAdmin(context);
+    const { data: rows, error } = await db
+      .from("legacy_support_messages")
+      .select("position, author_original, sent_at_original, body")
+      .eq("ticket_source_key", `franco-original:ticket:${data.ticketNumber}`)
+      .order("position", { ascending: true })
+      .limit(500);
+    if (error) throw new Error("Não foi possível carregar as mensagens do chamado histórico.");
+    const { error: auditError } = await db.from("admin_audit_log").insert({
+      actor_user_id: context.userId,
+      action: "legacy_history.read_ticket",
+      entity_type: "legacy_support_tickets",
+      entity_id: String(data.ticketNumber),
+      after_data: { messages: (rows ?? []).length },
+    });
+    if (auditError) throw new Error("Leitura cancelada: não foi possível registrar a auditoria.");
+    return {
+      messages: ((rows ?? []) as Parameters<typeof mapLegacySupportMessage>[0][]).map(
+        mapLegacySupportMessage,
+      ),
+    };
+  });
+
+export const listLegacyWalletMovements = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ page, search }).parse(d ?? {}))
+  .handler(async ({ context, data }) => {
+    const db = await superAdmin(context);
+    const { from, to } = pageRange(data.page);
+    let q = db
+      .from("legacy_wallet_movements")
+      .select("*", { count: "exact" })
+      .order("occurred_at", { ascending: false, nullsFirst: false })
+      .order("movement_key")
+      .range(from, to);
+    const term = legacySearchTerm(data.search);
+    if (term)
+      q = q.or(
+        `description.ilike.%${term}%,linked_order_number.ilike.%${term}%,entry_type.ilike.%${term}%`,
+      );
+    const { data: rows, count, error } = await q;
+    if (error) throw new Error("Não foi possível carregar o histórico da carteira.");
+    // Totais sobre todo o histórico (poucas linhas); valores só para conferência, não são saldo.
+    const { data: all, error: totalError } = await db
+      .from("legacy_wallet_movements")
+      .select("real_cents, promo_cents")
+      .limit(LEGACY_EXPORT_LIMIT);
+    if (totalError)
+      throw new Error("Não foi possível calcular os totais do histórico da carteira.");
+    const sums = (
+      (all ?? []) as { real_cents: number | string; promo_cents: number | string }[]
+    ).reduce(
+      (a, r) => ({ real: a.real + Number(r.real_cents), promo: a.promo + Number(r.promo_cents) }),
+      { real: 0, promo: 0 },
+    );
+    return {
+      rows: ((rows ?? []) as Parameters<typeof mapLegacyWalletMovement>[0][]).map(
+        mapLegacyWalletMovement,
+      ),
+      total: count ?? 0,
+      pageSize: LEGACY_PAGE_SIZE,
+      sumRealCents: sums.real,
+      sumPromoCents: sums.promo,
+    };
   });

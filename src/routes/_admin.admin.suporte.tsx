@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminSection } from "@/components/admin-section";
+import { LegacySupportHistory } from "@/components/admin-legacy-history";
 import { QueryErrorState } from "@/components/query-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -697,6 +698,7 @@ function SupportPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <LegacySupportHistory />
     </AdminSection>
   );
 }

@@ -8,6 +8,7 @@ import { CircleDollarSign, Download, Loader2 } from "lucide-react";
 import { StatCard, financeGroups } from "@/components/finance-stats";
 import { toast } from "sonner";
 import { AdminSection } from "@/components/admin-section";
+import { LegacyWalletHistory } from "@/components/admin-legacy-history";
 import { AdminCrud, brl } from "@/components/admin-crud";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,6 +91,7 @@ function FinancePage() {
         </TabsContent>
         <TabsContent value="carteira" className="mt-6">
           <WalletPanel />
+          <LegacyWalletHistory />
         </TabsContent>
         <TabsContent value="cupons" className="mt-6">
           <SupplierSettingsCard />
