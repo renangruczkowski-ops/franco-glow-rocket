@@ -17,9 +17,9 @@ describe("rocket flight geometry", () => {
       const point = flightPoint(i / 1000);
       expect(point.x).toBeGreaterThan(0);
       expect(point.x).toBeLessThan(1);
-      expect(Math.hypot(point.x - previous.x, point.y - previous.y)).toBeLessThan(.01);
-      left ||= point.x < .48;
-      right ||= point.x > .6;
+      expect(Math.hypot(point.x - previous.x, point.y - previous.y)).toBeLessThan(0.01);
+      left ||= point.x < 0.48;
+      right ||= point.x > 0.6;
       previous = point;
     }
     expect(left && right).toBe(true);

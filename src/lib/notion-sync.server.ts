@@ -32,16 +32,28 @@ function notionConnection() {
   if (directKey) {
     return {
       url: `${NOTION_API_URL}/v1/data_sources/${sourceId}/query`,
-      headers: { Authorization: `Bearer ${directKey}`, "Notion-Version": NOTION_VERSION, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${directKey}`,
+        "Notion-Version": NOTION_VERSION,
+        "Content-Type": "application/json",
+      },
     };
   }
   // Backwards compatibility while existing installations move to direct API access.
   const lovableKey = process.env["LOVABLE_API_KEY"]?.trim();
   const notionKey = process.env["NOTION_API_KEY"]?.trim();
-  if (!lovableKey || !notionKey) throw new Error("Conexao com o Notion nao esta configurada no servidor: defina NOTION_DIRECT_API_KEY.");
+  if (!lovableKey || !notionKey)
+    throw new Error(
+      "Conexao com o Notion nao esta configurada no servidor: defina NOTION_DIRECT_API_KEY.",
+    );
   return {
     url: `${GATEWAY_URL}/v1/data_sources/${sourceId}/query`,
-    headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": notionKey, "Notion-Version": NOTION_VERSION, "Content-Type": "application/json" },
+    headers: {
+      Authorization: `Bearer ${lovableKey}`,
+      "X-Connection-Api-Key": notionKey,
+      "Notion-Version": NOTION_VERSION,
+      "Content-Type": "application/json",
+    },
   };
 }
 
@@ -70,7 +82,10 @@ type SyncSummary = {
 
 function richText(value: unknown): string {
   if (!Array.isArray(value)) return "";
-  return value.map((t) => (t as { plain_text?: string }).plain_text ?? "").join("").trim();
+  return value
+    .map((t) => (t as { plain_text?: string }).plain_text ?? "")
+    .join("")
+    .trim();
 }
 
 function mapPage(page: Record<string, unknown>): NotionBmRow | null {
@@ -90,7 +105,8 @@ function mapPage(page: Record<string, unknown>): NotionBmRow | null {
     notionPageId: String(page["id"]),
     title,
     category: categoryName,
-    priceCents: typeof valor === "number" && Number.isFinite(valor) ? Math.round(valor * 100) : null,
+    priceCents:
+      typeof valor === "number" && Number.isFinite(valor) ? Math.round(valor * 100) : null,
     info: info || null,
     available,
     soldInNotion: categoryName === "VENDIDOS",
@@ -115,12 +131,19 @@ export async function fetchNotionBms(): Promise<NotionBmRow[]> {
       const text = await res.text();
       throw new Error(`Falha ao ler a base do Notion [${res.status}]: ${text.slice(0, 300)}`);
     }
-    const data = (await res.json()) as { results?: Record<string, unknown>[]; has_more?: boolean; next_cursor?: string | null };
+    const data = (await res.json()) as {
+      results?: Record<string, unknown>[];
+      has_more?: boolean;
+      next_cursor?: string | null;
+    };
     for (const p of data.results ?? []) {
       const mapped = mapPage(p);
       if (mapped) rows.push(mapped);
     }
-    if (!data.has_more) { complete = true; break; }
+    if (!data.has_more) {
+      complete = true;
+      break;
+    }
     if (!data.next_cursor) break;
     cursor = data.next_cursor;
   }
@@ -130,13 +153,14 @@ export async function fetchNotionBms(): Promise<NotionBmRow[]> {
 }
 
 export function slugify(title: string, id: string) {
-  const base = title
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase()
-    .slice(0, 60) || "bm";
+  const base =
+    title
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .toLowerCase()
+      .slice(0, 60) || "bm";
   return `${base}-${id.slice(0, 8)}`;
 }
 
@@ -153,26 +177,55 @@ type Db = {
  */
 export type ConflictRecordResult = { recorded: boolean; duplicate: boolean; error?: string };
 
-export async function recordConflictOnce(db: any, conflict: Record<string, unknown>): Promise<ConflictRecordResult> {
-  const { data: existing, error: selectError } = await db.from("notion_sync_conflicts").select("id")
-    .eq("notion_page_id", conflict["notion_page_id"]).eq("reason", conflict["reason"])
-    .eq("resolved", false).limit(1);
+export async function recordConflictOnce(
+  db: any,
+  conflict: Record<string, unknown>,
+): Promise<ConflictRecordResult> {
+  const { data: existing, error: selectError } = await db
+    .from("notion_sync_conflicts")
+    .select("id")
+    .eq("notion_page_id", conflict["notion_page_id"])
+    .eq("reason", conflict["reason"])
+    .eq("resolved", false)
+    .limit(1);
   if (selectError) {
-    return { recorded: false, duplicate: false, error: `Falha ao consultar conflitos pendentes: ${selectError.message ?? String(selectError)}` };
+    return {
+      recorded: false,
+      duplicate: false,
+      error: `Falha ao consultar conflitos pendentes: ${selectError.message ?? String(selectError)}`,
+    };
   }
   if (Array.isArray(existing) && existing.length > 0) return { recorded: false, duplicate: true };
-  const { error: insertError } = await db.from("notion_sync_conflicts").insert({ resolved: false, ...conflict });
+  const { error: insertError } = await db
+    .from("notion_sync_conflicts")
+    .insert({ resolved: false, ...conflict });
   if (insertError) {
-    return { recorded: false, duplicate: false, error: `Falha ao registrar o conflito: ${insertError.message ?? String(insertError)}` };
+    return {
+      recorded: false,
+      duplicate: false,
+      error: `Falha ao registrar o conflito: ${insertError.message ?? String(insertError)}`,
+    };
   }
   return { recorded: true, duplicate: false };
 }
 
-export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | "poll", actorId: string | null) {
+export async function runNotionSync(
+  db: Db,
+  triggerKind: "manual" | "webhook" | "poll",
+  actorId: string | null,
+) {
   // Pausa configurada no Admin interrompe qualquer sincronização.
-  const { data: settings } = await db.from("site_settings").select("value").eq("key", "notion_sync").maybeSingle();
+  const { data: settings } = await db
+    .from("site_settings")
+    .select("value")
+    .eq("key", "notion_sync")
+    .maybeSingle();
   if (settings?.value?.paused === true) {
-    return { ok: false as const, paused: true as const, message: "Sincronização pausada no painel Admin." };
+    return {
+      ok: false as const,
+      paused: true as const,
+      message: "Sincronização pausada no painel Admin.",
+    };
   }
 
   const { data: run, error: runError } = await db
@@ -184,7 +237,10 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
   const runId = run.id as string;
 
   const finish = async (fields: Record<string, unknown>) => {
-    await db.from("notion_sync_runs").update({ finished_at: new Date().toISOString(), ...fields }).eq("id", runId);
+    await db
+      .from("notion_sync_runs")
+      .update({ finished_at: new Date().toISOString(), ...fields })
+      .eq("id", runId);
   };
 
   let notionRows: NotionBmRow[];
@@ -199,13 +255,21 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
   // Leitura vazia inesperada: aborta sem tocar em nada (proteção contra resposta incompleta).
   const { data: existingCountRows } = await db.from("notion_sync_items").select("id").limit(1);
   if (notionRows.length === 0 && (existingCountRows ?? []).length > 0) {
-    await finish({ status: "error", error: "A base do Notion respondeu sem registros; área de sincronização preservada." });
+    await finish({
+      status: "error",
+      error: "A base do Notion respondeu sem registros; área de sincronização preservada.",
+    });
     throw new Error("A base do Notion respondeu sem registros; área de sincronização preservada.");
   }
 
   const summary: SyncSummary = {
-    added: 0, updated: 0, removed: 0, conflicts: 0,
-    duplicatesIgnored: 0, conflictRegistrationFailures: 0, details: [],
+    added: 0,
+    updated: 0,
+    removed: 0,
+    conflicts: 0,
+    duplicatesIgnored: 0,
+    conflictRegistrationFailures: 0,
+    details: [],
   };
   const recordConflict = async (conflict: Record<string, unknown>) => {
     const result = await recordConflictOnce(db, conflict);
@@ -224,16 +288,21 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
       const result = await moveEligibleNotionBm(db, row.notionPageId, actorId);
       if (result.moved) summary.details.push(`Entrada automática em BMs com Gastos: ${row.title}`);
     } catch (error) {
-      await recordConflict({ notion_page_id: row.notionPageId, notion_title: row.title,
+      await recordConflict({
+        notion_page_id: row.notionPageId,
+        notion_title: row.title,
         reason: "Falha na entrada automática em BMs com Gastos.",
-        payload: { error: error instanceof Error ? error.message : String(error) } });
+        payload: { error: error instanceof Error ? error.message : String(error) },
+      });
       summary.details.push(`Entrada NÃO concluída: ${row.title}`);
     }
   };
 
   const { data: stagingRows, error: stagingError } = await db
     .from("notion_sync_items")
-    .select("id, notion_page_id, title, category, price_cents, info, available, moved_bm_stock_id, sold_at, missing_since");
+    .select(
+      "id, notion_page_id, title, category, price_cents, info, available, moved_bm_stock_id, sold_at, missing_since",
+    );
   if (stagingError) {
     await finish({ status: "error", error: stagingError.message });
     throw new Error(stagingError.message);
@@ -252,7 +321,9 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
     await finish({ status: "error", error: linkedError.message });
     throw new Error(linkedError.message);
   }
-  const linkedByNotionId = new Map<string, any>((linkedStock ?? []).map((r: any) => [r.notion_page_id as string, r]));
+  const linkedByNotionId = new Map<string, any>(
+    (linkedStock ?? []).map((r: any) => [r.notion_page_id as string, r]),
+  );
   for (const [notionId, stock] of linkedByNotionId) {
     if (stagingByNotionId.has(notionId)) continue;
     const { data: created, error } = await db
@@ -267,7 +338,9 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
         moved_bm_stock_id: stock.id,
         moved_at: new Date().toISOString(),
       })
-      .select("id, notion_page_id, title, category, price_cents, info, available, moved_bm_stock_id, sold_at, missing_since")
+      .select(
+        "id, notion_page_id, title, category, price_cents, info, available, moved_bm_stock_id, sold_at, missing_since",
+      )
       .single();
     if (!error && created) {
       staging.push(created);
@@ -277,7 +350,9 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
   }
 
   // Produtos já movidos para o catálogo continuam sincronizando no bm_stock.
-  const movedIds = staging.filter((r: any) => r.moved_bm_stock_id).map((r: any) => r.moved_bm_stock_id as string);
+  const movedIds = staging
+    .filter((r: any) => r.moved_bm_stock_id)
+    .map((r: any) => r.moved_bm_stock_id as string);
   const stockById = new Map<string, any>();
   if (movedIds.length > 0) {
     const { data: stockRows, error: stockError } = await db
@@ -302,29 +377,54 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
       // página nova: religa pelo código do título, sem duplicar nem mudar visibilidade.
       const code = extractBmCode(row.title);
       if (stockWriteEnabled && code) {
-        const { data: unlinked } = await db.from("bm_stock")
-          .select("id, title, status").is("notion_page_id", null).neq("status", "sold");
+        const { data: unlinked } = await db
+          .from("bm_stock")
+          .select("id, title, status")
+          .is("notion_page_id", null)
+          .neq("status", "sold");
         const hits = (unlinked ?? []).filter((s: any) => extractBmCode(s.title) === code);
         if (hits.length === 1) {
           const stock = hits[0];
-          const { error: linkErr } = await db.from("bm_stock")
-            .update({ notion_page_id: row.notionPageId, notion_synced_at: new Date().toISOString() }).eq("id", stock.id);
+          const { error: linkErr } = await db
+            .from("bm_stock")
+            .update({
+              notion_page_id: row.notionPageId,
+              notion_synced_at: new Date().toISOString(),
+            })
+            .eq("id", stock.id);
           if (!linkErr) {
             const { error: insErr } = await db.from("notion_sync_items").insert({
-              notion_page_id: row.notionPageId, title: row.title, category: row.category,
-              price_cents: row.priceCents, info: row.info ?? "", available: row.available,
-              moved_bm_stock_id: stock.id, moved_at: new Date().toISOString(),
+              notion_page_id: row.notionPageId,
+              title: row.title,
+              category: row.category,
+              price_cents: row.priceCents,
+              info: row.info ?? "",
+              available: row.available,
+              moved_bm_stock_id: stock.id,
+              moved_at: new Date().toISOString(),
             });
-            if (!insErr) { summary.details.push(`Religada à BM existente (${code}): ${row.title}`); continue; }
+            if (!insErr) {
+              summary.details.push(`Religada à BM existente (${code}): ${row.title}`);
+              continue;
+            }
             await db.from("bm_stock").update({ notion_page_id: null }).eq("id", stock.id);
           }
-          await recordConflict({ notion_page_id: row.notionPageId, notion_title: row.title, bm_stock_id: stock.id,
-            reason: `Falha ao religar a BM existente (${code}); nada foi duplicado.`, payload: {} });
+          await recordConflict({
+            notion_page_id: row.notionPageId,
+            notion_title: row.title,
+            bm_stock_id: stock.id,
+            reason: `Falha ao religar a BM existente (${code}); nada foi duplicado.`,
+            payload: {},
+          });
           continue;
         }
         if (hits.length > 1) {
-          await recordConflict({ notion_page_id: row.notionPageId, notion_title: row.title,
-            reason: `Mais de uma BM na loja com o código ${code}; religue manualmente.`, payload: {} });
+          await recordConflict({
+            notion_page_id: row.notionPageId,
+            notion_title: row.title,
+            reason: `Mais de uma BM na loja com o código ${code}; religue manualmente.`,
+            payload: {},
+          });
           continue;
         }
       }
@@ -340,8 +440,10 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
       });
       if (error) {
         await recordConflict({
-          notion_page_id: row.notionPageId, notion_title: row.title,
-          reason: "Falha ao registrar o item do Notion na área de sincronização.", payload: { error: error.message },
+          notion_page_id: row.notionPageId,
+          notion_title: row.title,
+          reason: "Falha ao registrar o item do Notion na área de sincronização.",
+          payload: { error: error.message },
         });
       } else {
         summary.added++;
@@ -354,20 +456,46 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
     // Item já conhecido: atualiza os campos controlados pelo Notion.
     const update: Record<string, unknown> = { last_synced_at: new Date().toISOString() };
     let changed = false;
-    if (item.title !== row.title) { update["title"] = row.title; changed = true; }
-    if ((item.category ?? null) !== row.category) { update["category"] = row.category; changed = true; }
-    if (item.price_cents !== row.priceCents) { update["price_cents"] = row.priceCents; changed = true; }
-    if ((item.info ?? "") !== (row.info ?? "")) { update["info"] = row.info ?? ""; changed = true; }
-    if (item.available !== row.available) { update["available"] = row.available; changed = true; }
-    if (item.missing_since) { update["missing_since"] = null; changed = true; }
-    if (row.soldInNotion && !item.sold_at) { update["sold_at"] = new Date().toISOString(); changed = true; }
-    if (!row.soldInNotion && item.sold_at) { update["sold_at"] = null; changed = true; }
+    if (item.title !== row.title) {
+      update["title"] = row.title;
+      changed = true;
+    }
+    if ((item.category ?? null) !== row.category) {
+      update["category"] = row.category;
+      changed = true;
+    }
+    if (item.price_cents !== row.priceCents) {
+      update["price_cents"] = row.priceCents;
+      changed = true;
+    }
+    if ((item.info ?? "") !== (row.info ?? "")) {
+      update["info"] = row.info ?? "";
+      changed = true;
+    }
+    if (item.available !== row.available) {
+      update["available"] = row.available;
+      changed = true;
+    }
+    if (item.missing_since) {
+      update["missing_since"] = null;
+      changed = true;
+    }
+    if (row.soldInNotion && !item.sold_at) {
+      update["sold_at"] = new Date().toISOString();
+      changed = true;
+    }
+    if (!row.soldInNotion && item.sold_at) {
+      update["sold_at"] = null;
+      changed = true;
+    }
     if (changed) {
       const { error } = await db.from("notion_sync_items").update(update).eq("id", item.id);
       if (error) {
         await recordConflict({
-          notion_page_id: row.notionPageId, notion_title: row.title,
-          reason: "Falha ao atualizar o item na área de sincronização.", payload: { error: error.message },
+          notion_page_id: row.notionPageId,
+          notion_title: row.title,
+          reason: "Falha ao atualizar o item na área de sincronização.",
+          payload: { error: error.message },
         });
         continue;
       }
@@ -388,19 +516,42 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
       const isSoldOnSite = stock.status === "sold";
       const stockUpdate: Record<string, unknown> = { notion_synced_at: new Date().toISOString() };
       let stockChanged = false;
-      if (stock.title !== row.title) { stockUpdate["title"] = row.title; stockChanged = true; }
-      if ((stock.category ?? null) !== row.category) { stockUpdate["category"] = row.category; stockChanged = true; }
-      if (row.priceCents !== null && stock.price_cents !== row.priceCents) { stockUpdate["price_cents"] = row.priceCents; stockChanged = true; }
-      if ((stock.info ?? "") !== (row.info ?? "")) { stockUpdate["info"] = row.info ?? ""; stockChanged = true; }
+      if (stock.title !== row.title) {
+        stockUpdate["title"] = row.title;
+        stockChanged = true;
+      }
+      if ((stock.category ?? null) !== row.category) {
+        stockUpdate["category"] = row.category;
+        stockChanged = true;
+      }
+      if (row.priceCents !== null && stock.price_cents !== row.priceCents) {
+        stockUpdate["price_cents"] = row.priceCents;
+        stockChanged = true;
+      }
+      if ((stock.info ?? "") !== (row.info ?? "")) {
+        stockUpdate["info"] = row.info ?? "";
+        stockChanged = true;
+      }
       // Indisponível no Notion → esconde da loja. Disponível → NUNCA republica sozinho.
-      if (!isSoldOnSite && !row.available && stock.visible) { stockUpdate["visible"] = false; stockChanged = true; summary.removed++; }
-      if (!isSoldOnSite && row.soldInNotion) { stockUpdate["status"] = "sold"; stockUpdate["visible"] = false; stockChanged = true; }
+      if (!isSoldOnSite && !row.available && stock.visible) {
+        stockUpdate["visible"] = false;
+        stockChanged = true;
+        summary.removed++;
+      }
+      if (!isSoldOnSite && row.soldInNotion) {
+        stockUpdate["status"] = "sold";
+        stockUpdate["visible"] = false;
+        stockChanged = true;
+      }
       if (stockChanged) {
         const { error } = await db.from("bm_stock").update(stockUpdate).eq("id", stock.id);
         if (error) {
           await recordConflict({
-            notion_page_id: row.notionPageId, notion_title: row.title, bm_stock_id: stock.id,
-            reason: "Falha ao atualizar o produto publicado a partir do Notion.", payload: { error: error.message },
+            notion_page_id: row.notionPageId,
+            notion_title: row.title,
+            bm_stock_id: stock.id,
+            reason: "Falha ao atualizar o produto publicado a partir do Notion.",
+            payload: { error: error.message },
           });
         }
       }
@@ -414,21 +565,40 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
     if (seenNotionIds.has(s.notion_page_id)) continue;
     const now = new Date().toISOString();
     if (!s.missing_since || !s.sold_at || s.available) {
-      const { error } = await db.from("notion_sync_items")
-        .update({ missing_since: s.missing_since ?? now, sold_at: s.sold_at ?? now, available: false }).eq("id", s.id);
+      const { error } = await db
+        .from("notion_sync_items")
+        .update({
+          missing_since: s.missing_since ?? now,
+          sold_at: s.sold_at ?? now,
+          available: false,
+        })
+        .eq("id", s.id);
       if (error) continue;
     }
     if (stockWriteEnabled && s.moved_bm_stock_id) {
       const stock = stockById.get(s.moved_bm_stock_id as string);
       // Vínculo antigo (página recriada no Notion): se a BM está ligada a outra página
       // que continua no Notion, este registro velho nunca esconde a BM.
-      const stillInNotion = stock?.notion_page_id && stock.notion_page_id !== s.notion_page_id && seenNotionIds.has(stock.notion_page_id);
+      const stillInNotion =
+        stock?.notion_page_id &&
+        stock.notion_page_id !== s.notion_page_id &&
+        seenNotionIds.has(stock.notion_page_id);
       if (stock && stock.status !== "sold" && stock.visible && !stillInNotion) {
-        const { error } = await db.from("bm_stock")
-          .update({ visible: false, notion_synced_at: now }).eq("id", stock.id);
-        if (!error) { summary.removed++; summary.details.push(`Removida da loja (apagada do Notion = vendida): ${s.title}`); }
-        else await recordConflict({ notion_page_id: s.notion_page_id, notion_title: s.title, bm_stock_id: stock.id,
-          reason: "Falha ao retirar da loja a BM apagada do Notion.", payload: { error: error.message } });
+        const { error } = await db
+          .from("bm_stock")
+          .update({ visible: false, notion_synced_at: now })
+          .eq("id", stock.id);
+        if (!error) {
+          summary.removed++;
+          summary.details.push(`Removida da loja (apagada do Notion = vendida): ${s.title}`);
+        } else
+          await recordConflict({
+            notion_page_id: s.notion_page_id,
+            notion_title: s.title,
+            bm_stock_id: stock.id,
+            reason: "Falha ao retirar da loja a BM apagada do Notion.",
+            payload: { error: error.message },
+          });
       }
     }
   }
@@ -447,8 +617,20 @@ export async function runNotionSync(db: Db, triggerKind: "manual" | "webhook" | 
     },
   });
   // Preserva a pausa e demais chaves; só registra o horário do sucesso.
-  const { data: cur } = await db.from("site_settings").select("value").eq("key", "notion_sync").maybeSingle();
-  await db.from("site_settings").update({ value: { ...((cur?.value ?? {}) as Record<string, unknown>), last_success_at: new Date().toISOString() } }).eq("key", "notion_sync");
+  const { data: cur } = await db
+    .from("site_settings")
+    .select("value")
+    .eq("key", "notion_sync")
+    .maybeSingle();
+  await db
+    .from("site_settings")
+    .update({
+      value: {
+        ...((cur?.value ?? {}) as Record<string, unknown>),
+        last_success_at: new Date().toISOString(),
+      },
+    })
+    .eq("key", "notion_sync");
 
   return { ok: true as const, paused: false as const, runId, ...summary };
 }

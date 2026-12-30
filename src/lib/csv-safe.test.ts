@@ -8,11 +8,11 @@ describe("csvCell", () => {
   });
 
   it("neutraliza o que a planilha calcularia como fórmula", () => {
-    expect(csvCell("=1+1")).toBe("\"'=1+1\"");
-    expect(csvCell("+1+1")).toBe("\"'+1+1\"");
-    expect(csvCell("@=1+1")).toBe("\"'@=1+1\"");
-    expect(csvCell("-cmd|calc")).toBe("\"'-cmd|calc\"");
-    expect(csvCell("=HYPERLINK(\"http://x\")")).toBe("\"'=HYPERLINK(\"\"http://x\"\")\"");
+    expect(csvCell("=1+1")).toBe('"\'=1+1"');
+    expect(csvCell("+1+1")).toBe('"\'+1+1"');
+    expect(csvCell("@=1+1")).toBe('"\'@=1+1"');
+    expect(csvCell("-cmd|calc")).toBe('"\'-cmd|calc"');
+    expect(csvCell('=HYPERLINK("http://x")')).toBe('"\'=HYPERLINK(""http://x"")"');
   });
 
   it("preserva valores comuns, inclusive números negativos", () => {

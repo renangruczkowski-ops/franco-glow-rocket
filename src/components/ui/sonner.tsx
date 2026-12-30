@@ -11,7 +11,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
       duration={3000}
       visibleToasts={3}
       offset={{ top: "calc(env(safe-area-inset-top, 0px) + 72px)" }}
-      mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 68px)", left: "12px", right: "12px" }}
+      mobileOffset={{
+        top: "calc(env(safe-area-inset-top, 0px) + 68px)",
+        left: "12px",
+        right: "12px",
+      }}
       toastOptions={{
         classNames: {
           toast:

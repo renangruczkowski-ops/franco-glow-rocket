@@ -4,7 +4,12 @@ import { getAdminIdentity, type AdminIdentity } from "@/lib/admin-identity.funct
 import { useAuth } from "@/lib/auth-context";
 import { useViewAsUserId } from "./view-mode";
 
-const EMPTY: AdminIdentity = { isAdmin: false, isSuperAdmin: false, canManageRoles: false, label: null };
+const EMPTY: AdminIdentity = {
+  isAdmin: false,
+  isSuperAdmin: false,
+  canManageRoles: false,
+  label: null,
+};
 
 /** Role identity always comes from the backend; the UI never infers it from e-mail or local state. */
 export function useAdminIdentity(): AdminIdentity {
@@ -17,7 +22,7 @@ export function useAdminIdentity(): AdminIdentity {
     enabled: Boolean(user) && !viewAs,
     staleTime: 60_000,
   });
-  return user && !viewAs ? data ?? EMPTY : EMPTY;
+  return user && !viewAs ? (data ?? EMPTY) : EMPTY;
 }
 
 /** True enquanto o papel de um usuário logado ainda não foi confirmado pelo backend. */
@@ -36,5 +41,10 @@ export function useAdminIdentityStatus() {
     enabled: Boolean(user) && !viewAs,
     staleTime: 60_000,
   });
-  return { isPending: Boolean(user) && !viewAs && isPending, isError: Boolean(user) && !viewAs && isError, isFetching, refetch };
+  return {
+    isPending: Boolean(user) && !viewAs && isPending,
+    isError: Boolean(user) && !viewAs && isError,
+    isFetching,
+    refetch,
+  };
 }

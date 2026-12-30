@@ -13,7 +13,10 @@ const DEFAULT: HomeSectionId[] = HOME_SECTIONS.map((s) => s.id);
 /** Lê a ordem salva; ignora ids desconhecidos e acrescenta os faltantes na ordem padrão. */
 export function parseHomeOrder(raw: string | null | undefined): HomeSectionId[] {
   const valid = new Set<string>(DEFAULT);
-  const seen = (raw ?? "").split(",").map((s) => s.trim()).filter((s, i, a) => valid.has(s) && a.indexOf(s) === i) as HomeSectionId[];
+  const seen = (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s, i, a) => valid.has(s) && a.indexOf(s) === i) as HomeSectionId[];
   return [...seen, ...DEFAULT.filter((id) => !seen.includes(id))];
 }
 

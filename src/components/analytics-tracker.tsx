@@ -1,6 +1,12 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { analyticsAllowed, captureUtms, sanitizePath, trackEvent, trackPageView } from "@/lib/analytics";
+import {
+  analyticsAllowed,
+  captureUtms,
+  sanitizePath,
+  trackEvent,
+  trackPageView,
+} from "@/lib/analytics";
 
 /** Registra page_view a cada navegação resolvida e captura UTMs na primeira página da sessão. */
 export function AnalyticsTracker() {
@@ -23,15 +29,28 @@ export function AnalyticsTracker() {
         const a = target?.closest<HTMLAnchorElement>("a[href]");
         if (!a) return;
         let url: URL;
-        try { url = new URL(a.href, window.location.origin); } catch { return; }
+        try {
+          url = new URL(a.href, window.location.origin);
+        } catch {
+          return;
+        }
         if (url.origin !== window.location.origin) return;
-        const region = a.closest("[data-track-region]")?.getAttribute("data-track-region")
-          ?? (a.closest("header") ? "header" : a.closest("footer") ? "footer" : a.closest("nav,aside") ? "nav" : "page");
+        const region =
+          a.closest("[data-track-region]")?.getAttribute("data-track-region") ??
+          (a.closest("header")
+            ? "header"
+            : a.closest("footer")
+              ? "footer"
+              : a.closest("nav,aside")
+                ? "nav"
+                : "page");
         const cat = url.pathname === "/loja" ? url.searchParams.get("categoria") : null;
         const prod = url.pathname.match(/^\/produto\/(\d+)/);
         const dest = sanitizePath(url.pathname);
         trackEvent(prod ? "product_click" : cat ? "category_click" : "nav_click", {
-          element: `${region}:${dest}${cat ? `:${cat.slice(0, 40)}` : ""}`.slice(0, 80).replace(/[^a-z0-9_:./-]/gi, "_"),
+          element: `${region}:${dest}${cat ? `:${cat.slice(0, 40)}` : ""}`
+            .slice(0, 80)
+            .replace(/[^a-z0-9_:./-]/gi, "_"),
           entityType: prod ? "product" : undefined,
           entityId: prod ? prod[1] : undefined,
         });
@@ -44,7 +63,10 @@ export function AnalyticsTracker() {
       });
     };
     document.addEventListener("click", onClick, { capture: true });
-    return () => { unsubscribe(); document.removeEventListener("click", onClick, { capture: true }); };
+    return () => {
+      unsubscribe();
+      document.removeEventListener("click", onClick, { capture: true });
+    };
   }, [router]);
   return null;
 }

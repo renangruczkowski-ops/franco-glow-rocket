@@ -41,28 +41,53 @@ export const Route = createFileRoute("/api/public/notion-webhook")({
           return new Response("invalid body", { status: 400 });
         }
 
-        if (!body || typeof body !== "object" || Array.isArray(body)) return new Response("invalid body", { status: 400 });
+        if (!body || typeof body !== "object" || Array.isArray(body))
+          return new Response("invalid body", { status: 400 });
         const signature = request.headers.get("x-notion-signature");
         const setupKey = new URL(request.url).searchParams.get("setup");
         if (!signature && !setupKey) return new Response("unauthorized", { status: 401 });
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: stored, error: readError } = await supabaseAdmin
-          .from("site_settings").select("value").eq("key", "notion_webhook").maybeSingle();
+          .from("site_settings")
+          .select("value")
+          .eq("key", "notion_webhook")
+          .maybeSingle();
         if (readError) return new Response("Retry", { status: 503 });
         const cfg = (stored?.value ?? {}) as WebhookSettings;
 
         if (!signature && typeof body["verification_token"] === "string") {
           if (cfg.active_token) return new Response("already configured", { status: 409 });
-          if (!setupKey || !cfg.setup_nonce_hash || !cfg.setup_expires_at || Date.parse(cfg.setup_expires_at) <= Date.now()) return new Response("unauthorized", { status: 401 });
+          if (
+            !setupKey ||
+            !cfg.setup_nonce_hash ||
+            !cfg.setup_expires_at ||
+            Date.parse(cfg.setup_expires_at) <= Date.now()
+          )
+            return new Response("unauthorized", { status: 401 });
           const hash = createHash("sha256").update(setupKey).digest("hex");
-          const a = Buffer.from(hash), b = Buffer.from(cfg.setup_nonce_hash);
-          if (a.length !== b.length || !timingSafeEqual(a, b)) return new Response("unauthorized", { status: 401 });
+          const a = Buffer.from(hash),
+            b = Buffer.from(cfg.setup_nonce_hash);
+          if (a.length !== b.length || !timingSafeEqual(a, b))
+            return new Response("unauthorized", { status: 401 });
           const token = body["verification_token"];
-          if (!/^[A-Za-z0-9_-]{16,200}$/.test(token)) return new Response("invalid token", { status: 400 });
-          const value = { ...cfg, pending_token: token, pending_verified: true, pending_received_at: new Date().toISOString(), setup_nonce_hash: null, setup_expires_at: null };
+          if (!/^[A-Za-z0-9_-]{16,200}$/.test(token))
+            return new Response("invalid token", { status: 400 });
+          const value = {
+            ...cfg,
+            pending_token: token,
+            pending_verified: true,
+            pending_received_at: new Date().toISOString(),
+            setup_nonce_hash: null,
+            setup_expires_at: null,
+          };
           // Compare-and-swap consumes the authorization exactly once, including concurrent requests.
-          const { data: updated, error } = await supabaseAdmin.from("site_settings").update({ value, is_public: false }).eq("key", "notion_webhook").eq("value", JSON.stringify(stored?.value)).select("key");
+          const { data: updated, error } = await supabaseAdmin
+            .from("site_settings")
+            .update({ value, is_public: false })
+            .eq("key", "notion_webhook")
+            .eq("value", JSON.stringify(stored?.value))
+            .select("key");
           if (error) return new Response("Retry", { status: 503 });
           if (!updated?.length) return new Response("setup already consumed", { status: 409 });
           return Response.json({ ok: true, pending: true });
@@ -70,22 +95,32 @@ export const Route = createFileRoute("/api/public/notion-webhook")({
         if ("verification_token" in body) return new Response("unauthorized", { status: 401 });
 
         if (!cfg.active_token || !signature) return new Response("unauthorized", { status: 401 });
-        const expected = "sha256=" + createHmac("sha256", cfg.active_token).update(raw).digest("hex");
+        const expected =
+          "sha256=" + createHmac("sha256", cfg.active_token).update(raw).digest("hex");
         const a = Buffer.from(signature);
         const b = Buffer.from(expected);
-        if (a.length !== b.length || !timingSafeEqual(a, b)) return new Response("invalid signature", { status: 401 });
+        if (a.length !== b.length || !timingSafeEqual(a, b))
+          return new Response("invalid signature", { status: 401 });
 
         const eventId = typeof body["id"] === "string" ? body["id"] : null;
         const recent = cfg.recent_event_ids ?? [];
-        if (eventId && recent.includes(eventId)) return Response.json({ ok: true, duplicate: true });
+        if (eventId && recent.includes(eventId))
+          return Response.json({ ok: true, duplicate: true });
 
         const parentId = norm(body?.["data"]?.["parent"]?.["id"]);
         const entityId = norm(body?.["entity"]?.["id"]);
         const authorized = AUTHORIZED_IDS.has(parentId) || AUTHORIZED_IDS.has(entityId);
 
-        await supabaseAdmin.from("site_settings").update({
-          value: { ...cfg, recent_event_ids: eventId ? [eventId, ...recent].slice(0, 200) : recent, last_event_at: new Date().toISOString() },
-        }).eq("key", "notion_webhook");
+        await supabaseAdmin
+          .from("site_settings")
+          .update({
+            value: {
+              ...cfg,
+              recent_event_ids: eventId ? [eventId, ...recent].slice(0, 200) : recent,
+              last_event_at: new Date().toISOString(),
+            },
+          })
+          .eq("key", "notion_webhook");
 
         if (!authorized) return Response.json({ ok: true, ignored: "outra base" });
 

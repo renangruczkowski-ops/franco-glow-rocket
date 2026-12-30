@@ -16,7 +16,11 @@ export const Route = createFileRoute("/api/public/cron/asaas-sandbox-expire")({
         const out = await expireAsaasSandboxOrders(10);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         await supabaseAdmin.rpc("asaas_sbx_expiry_disarm_if_drained");
-        return Response.json({ ok: true, processed: out.length, results: out.map((o) => o.result) });
+        return Response.json({
+          ok: true,
+          processed: out.length,
+          results: out.map((o) => o.result),
+        });
       },
     },
   },

@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { WHATSAPP_ORDER_NOTE, isWhatsappOrder, whatsappOrderUrl, activeTier, displayStock, isMadeToOrder, isOnDemand, quantityUnitPriceCents, shouldHideMtoLabel, tierDiscountPercent, tiersFor } from "./quantity-discounts";
+import {
+  WHATSAPP_ORDER_NOTE,
+  isWhatsappOrder,
+  whatsappOrderUrl,
+  activeTier,
+  displayStock,
+  isMadeToOrder,
+  isOnDemand,
+  quantityUnitPriceCents,
+  shouldHideMtoLabel,
+  tierDiscountPercent,
+  tiersFor,
+} from "./quantity-discounts";
 
 describe("faixas de desconto por quantidade definidas pela dona", () => {
   it("API 250 (#213): 10+ sai R$117,90 cada", () => {
@@ -99,6 +111,14 @@ describe("Disparo Ilimitado #286 (pedido só pelo WhatsApp)", () => {
     expect(WHATSAPP_ORDER_NOTE[286]).toBe("por mensagem entregue · mínimo 20 mil");
   });
   it("abre o WhatsApp com o nome do produto", () => {
-    expect(whatsappOrderUrl("https://wa.me/5547999087742", "🚀 DISPARO ILIMITADO • R$ 0,25 POR MENSAGEM 🚀")).toBe("https://wa.me/5547999087742?text=" + encodeURIComponent("Olá! Quero fazer um pedido de DISPARO ILIMITADO R$ 0,25 POR MENSAGEM."));
+    expect(
+      whatsappOrderUrl(
+        "https://wa.me/5547999087742",
+        "🚀 DISPARO ILIMITADO • R$ 0,25 POR MENSAGEM 🚀",
+      ),
+    ).toBe(
+      "https://wa.me/5547999087742?text=" +
+        encodeURIComponent("Olá! Quero fazer um pedido de DISPARO ILIMITADO R$ 0,25 POR MENSAGEM."),
+    );
   });
 });

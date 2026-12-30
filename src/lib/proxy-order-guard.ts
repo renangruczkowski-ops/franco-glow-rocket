@@ -15,7 +15,8 @@ export type SupplierCatalogRow = {
 /** Detalhes do fornecedor mais antigos que isso não servem para validar pedido. */
 export const ORDER_DETAIL_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-export type OrderablePlan = { ok: true; plan: KindPlan; linked: boolean } | { ok: false; reason: string };
+export type OrderablePlan =
+  { ok: true; plan: KindPlan; linked: boolean } | { ok: false; reason: string };
 
 /**
  * Decide com que opções um pedido pode ser validado.
@@ -31,21 +32,33 @@ export function resolveOrderablePlan(
   now: number = Date.now(),
 ): OrderablePlan {
   if (!supplierSlug) return { ok: true, plan, linked: false };
-  if (!row || row.slug !== supplierSlug) return { ok: false, reason: "Catálogo do fornecedor indisponível para este plano. Tente mais tarde." };
+  if (!row || row.slug !== supplierSlug)
+    return {
+      ok: false,
+      reason: "Catálogo do fornecedor indisponível para este plano. Tente mais tarde.",
+    };
   if (row.removed_at) return { ok: false, reason: "Este plano saiu do catálogo do fornecedor." };
-  if (!row.available) return { ok: false, reason: "Este plano está indisponível no fornecedor no momento." };
-  if (row.kind === "unknown") return { ok: false, reason: "Tipo do plano ainda não identificado. Tente mais tarde." };
-  if (row.kind !== plan.product_kind) return { ok: false, reason: "O tipo deste plano não confere com o catálogo do fornecedor." };
-  if (!row.detail_fetched_at) return { ok: false, reason: "Detalhes do plano ainda não foram lidos do fornecedor." };
+  if (!row.available)
+    return { ok: false, reason: "Este plano está indisponível no fornecedor no momento." };
+  if (row.kind === "unknown")
+    return { ok: false, reason: "Tipo do plano ainda não identificado. Tente mais tarde." };
+  if (row.kind !== plan.product_kind)
+    return { ok: false, reason: "O tipo deste plano não confere com o catálogo do fornecedor." };
+  if (!row.detail_fetched_at)
+    return { ok: false, reason: "Detalhes do plano ainda não foram lidos do fornecedor." };
   const age = now - new Date(row.detail_fetched_at).getTime();
-  if (!Number.isFinite(age) || age > ORDER_DETAIL_MAX_AGE_MS) return { ok: false, reason: "Catálogo do fornecedor desatualizado. Tente mais tarde." };
+  if (!Number.isFinite(age) || age > ORDER_DETAIL_MAX_AGE_MS)
+    return { ok: false, reason: "Catálogo do fornecedor desatualizado. Tente mais tarde." };
 
   const sup = extractSupplierOptions(row.supplier_options);
   const options = restrictToSupplier(plan.options, sup);
   // Operadora: se o fornecedor informa o país dela, esse vínculo prevalece.
   if (sup.operators.length) {
     const byId = new Map(sup.operators.map((o) => [o.id, o.country_id]));
-    options.operators = options.operators.map((o) => { const c = byId.get(o.id); return c ? { ...o, country_id: c } : o; });
+    options.operators = options.operators.map((o) => {
+      const c = byId.get(o.id);
+      return c ? { ...o, country_id: c } : o;
+    });
   }
   let { protocols, protocol_options } = plan;
   if (sup.protocols.length) {
@@ -57,14 +70,31 @@ export function resolveOrderablePlan(
 }
 
 export type OrderFields = {
-  location: string; protocol: string; quantity: number; devices: number;
-  bandwidthMbps?: number | null | undefined; trafficGb?: number | null | undefined;
-  countryId?: string | null | undefined; periodId?: string | null | undefined; operatorId?: string | null | undefined; rotationId?: string | null | undefined; targetSectionId?: string | null | undefined;
+  location: string;
+  protocol: string;
+  quantity: number;
+  devices: number;
+  bandwidthMbps?: number | null | undefined;
+  trafficGb?: number | null | undefined;
+  countryId?: string | null | undefined;
+  periodId?: string | null | undefined;
+  operatorId?: string | null | undefined;
+  rotationId?: string | null | undefined;
+  targetSectionId?: string | null | undefined;
 };
 
 const FIELD_LABEL: Record<keyof OrderFields, string> = {
-  location: "localização", protocol: "protocolo", quantity: "quantidade", devices: "dispositivos", bandwidthMbps: "limite de banda",
-  trafficGb: "pacote de tráfego", countryId: "país", periodId: "período", operatorId: "operadora", rotationId: "rotação", targetSectionId: "seção de destino",
+  location: "localização",
+  protocol: "protocolo",
+  quantity: "quantidade",
+  devices: "dispositivos",
+  bandwidthMbps: "limite de banda",
+  trafficGb: "pacote de tráfego",
+  countryId: "país",
+  periodId: "período",
+  operatorId: "operadora",
+  rotationId: "rotação",
+  targetSectionId: "seção de destino",
 };
 
 /** Campos que cada família aceita com valor efetivo. Os demais só podem vir neutros. */
@@ -85,8 +115,12 @@ function isNeutral(key: keyof OrderFields, v: unknown): boolean {
 export function inapplicableFieldError(kind: string, sel: OrderFields): string | null {
   const allowed = APPLICABLE_FIELDS[kind];
   if (!allowed) return "Tipo de plano inválido.";
-  const bad = (Object.keys(FIELD_LABEL) as (keyof OrderFields)[]).filter((k) => !allowed.includes(k) && !isNeutral(k, sel[k]));
-  return bad.length ? `Campos não permitidos para este tipo de plano: ${bad.map((k) => FIELD_LABEL[k]).join(", ")}.` : null;
+  const bad = (Object.keys(FIELD_LABEL) as (keyof OrderFields)[]).filter(
+    (k) => !allowed.includes(k) && !isNeutral(k, sel[k]),
+  );
+  return bad.length
+    ? `Campos não permitidos para este tipo de plano: ${bad.map((k) => FIELD_LABEL[k]).join(", ")}.`
+    : null;
 }
 
 /** Monta o envio do navegador só com os campos da família; o resto vai neutro. */
@@ -94,11 +128,16 @@ export function applicablePayload(kind: string, sel: OrderFields): Required<Orde
   const allowed = APPLICABLE_FIELDS[kind] ?? [];
   const has = (k: keyof OrderFields) => allowed.includes(k);
   return {
-    location: has("location") ? sel.location : "", protocol: has("protocol") ? sel.protocol : "",
-    quantity: has("quantity") ? sel.quantity : 1, devices: has("devices") ? sel.devices : 1,
-    bandwidthMbps: has("bandwidthMbps") ? sel.bandwidthMbps ?? null : null, trafficGb: has("trafficGb") ? sel.trafficGb ?? null : null,
-    countryId: has("countryId") ? sel.countryId ?? null : null, periodId: has("periodId") ? sel.periodId ?? null : null,
-    operatorId: has("operatorId") ? sel.operatorId ?? null : null, rotationId: has("rotationId") ? sel.rotationId ?? null : null,
-    targetSectionId: has("targetSectionId") ? sel.targetSectionId ?? null : null,
+    location: has("location") ? sel.location : "",
+    protocol: has("protocol") ? sel.protocol : "",
+    quantity: has("quantity") ? sel.quantity : 1,
+    devices: has("devices") ? sel.devices : 1,
+    bandwidthMbps: has("bandwidthMbps") ? (sel.bandwidthMbps ?? null) : null,
+    trafficGb: has("trafficGb") ? (sel.trafficGb ?? null) : null,
+    countryId: has("countryId") ? (sel.countryId ?? null) : null,
+    periodId: has("periodId") ? (sel.periodId ?? null) : null,
+    operatorId: has("operatorId") ? (sel.operatorId ?? null) : null,
+    rotationId: has("rotationId") ? (sel.rotationId ?? null) : null,
+    targetSectionId: has("targetSectionId") ? (sel.targetSectionId ?? null) : null,
   };
 }

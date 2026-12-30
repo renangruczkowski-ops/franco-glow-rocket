@@ -1,5 +1,7 @@
 /** Prévia oculta: apenas contas QA ativas. Isto não concede acesso ao Admin sem marcação QA. */
-export function mayPreviewProxy(profile: { is_qa_account: boolean | null; account_status: string | null } | null | undefined): boolean {
+export function mayPreviewProxy(
+  profile: { is_qa_account: boolean | null; account_status: string | null } | null | undefined,
+): boolean {
   return profile?.is_qa_account === true && profile.account_status === "active";
 }
 

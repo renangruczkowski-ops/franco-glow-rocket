@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { summarizeRevenue } from "./finance-metrics";
 
-const base = { created_at: "2026-10-10T10:00:00Z", payment_status: "confirmed", status: "completed", environment: "production" };
+const base = {
+  created_at: "2026-10-10T10:00:00Z",
+  payment_status: "confirmed",
+  status: "completed",
+  environment: "production",
+};
 
 describe("summarizeRevenue", () => {
   it("conta pagamento confirmado (não 'paid') de Produção", () => {
-    const r = summarizeRevenue([{ ...base, id: "a", total_cents: 1000 }, { ...base, id: "b", total_cents: 500, payment_status: "paid" }]);
+    const r = summarizeRevenue([
+      { ...base, id: "a", total_cents: 1000 },
+      { ...base, id: "b", total_cents: 500, payment_status: "paid" },
+    ]);
     expect(r.revenueCents).toBe(1000);
   });
   it("exclui sandbox, cancelados e compras marcadas como teste", () => {
@@ -20,13 +28,23 @@ describe("summarizeRevenue", () => {
   });
   it("conta o mesmo pedido uma vez e desconta estorno vinculado", () => {
     const o = { ...base, id: "x", total_cents: 2000 };
-    const r = summarizeRevenue([o, o], [{ reference_id: "x", real_amount_cents: -500 }, { reference_id: "outro", real_amount_cents: -999 }]);
+    const r = summarizeRevenue(
+      [o, o],
+      [
+        { reference_id: "x", real_amount_cents: -500 },
+        { reference_id: "outro", real_amount_cents: -999 },
+      ],
+    );
     expect(r.paidOrders).toBe(1);
     expect(r.revenueCents).toBe(1500);
   });
 });
 
-import { isTestAccount as _ta, isTestProduct as _tp, summarizeRevenue as _sr } from "@/lib/finance-metrics";
+import {
+  isTestAccount as _ta,
+  isTestProduct as _tp,
+  summarizeRevenue as _sr,
+} from "@/lib/finance-metrics";
 describe("só dados reais", () => {
   it("contas da equipe, QA e com nome de teste ficam fora", () => {
     expect(_ta({ username: "gm2811", staff: true })).toBe(true);
@@ -45,14 +63,35 @@ describe("só dados reais", () => {
     expect(_tp({ name: "Real", is_sandbox: true })).toBe(true);
   });
   it("pedido marcado como teste não entra na receita", () => {
-    const base = { created_at: "2026-10-20", payment_status: "confirmed", status: "completed", environment: "production" };
-    const r = _sr([{ ...base, id: "a", total_cents: 1790 }, { ...base, id: "b", total_cents: 4000, test_reason: "test_account" }]);
+    const base = {
+      created_at: "2026-10-20",
+      payment_status: "confirmed",
+      status: "completed",
+      environment: "production",
+    };
+    const r = _sr([
+      { ...base, id: "a", total_cents: 1790 },
+      { ...base, id: "b", total_cents: 4000, test_reason: "test_account" },
+    ]);
     expect(r.revenueCents).toBe(1790);
     expect(r.paidOrders).toBe(1);
   });
   it("pedido de brinde (cortesia R$ 0) não conta como pedido pago", () => {
-    const base = { created_at: "2026-11-23", payment_status: "confirmed", status: "completed", environment: "production" };
-    const r = _sr([{ ...base, id: "a", total_cents: 9960 }, { ...base, id: "b", total_cents: 0, benefit_snapshot: { provider: "courtesy", courtesy: true } }]);
+    const base = {
+      created_at: "2026-11-23",
+      payment_status: "confirmed",
+      status: "completed",
+      environment: "production",
+    };
+    const r = _sr([
+      { ...base, id: "a", total_cents: 9960 },
+      {
+        ...base,
+        id: "b",
+        total_cents: 0,
+        benefit_snapshot: { provider: "courtesy", courtesy: true },
+      },
+    ]);
     expect(r.paidOrders).toBe(1);
     expect(r.revenueCents).toBe(9960);
   });

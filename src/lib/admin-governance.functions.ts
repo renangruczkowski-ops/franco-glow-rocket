@@ -12,15 +12,26 @@ export const getSecurityPosture = createServerFn({ method: "GET" })
 
     const [roles, audits, events, blocks, blockedCustomers, permissions] = await Promise.all([
       db.from("user_roles").select("role"),
-      db.from("admin_audit_log").select("id", { count: "exact", head: true }).gte("created_at", since),
-      db.from("security_events").select("id,kind,severity,description,created_at").order("created_at", { ascending: false }).limit(20),
+      db
+        .from("admin_audit_log")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", since),
+      db
+        .from("security_events")
+        .select("id,kind,severity,description,created_at")
+        .order("created_at", { ascending: false })
+        .limit(20),
       db.from("ip_block_rules").select("id", { count: "exact", head: true }),
-      db.from("profiles").select("user_id", { count: "exact", head: true }).eq("account_status", "blocked"),
+      db
+        .from("profiles")
+        .select("user_id", { count: "exact", head: true })
+        .eq("account_status", "blocked"),
       db.from("role_permissions").select("role,permission"),
     ]);
 
     const roleCounts = new Map<string, number>();
-    for (const row of roles.data ?? []) roleCounts.set(row.role, (roleCounts.get(row.role) ?? 0) + 1);
+    for (const row of roles.data ?? [])
+      roleCounts.set(row.role, (roleCounts.get(row.role) ?? 0) + 1);
 
     const matrix = new Map<string, string[]>();
     for (const row of permissions.data ?? []) {
@@ -35,13 +46,37 @@ export const getSecurityPosture = createServerFn({ method: "GET" })
       ipBlockRules: blocks.count ?? 0,
       blockedCustomers: blockedCustomers.count ?? 0,
       events: events.data ?? [],
-      matrix: [...matrix.entries()].map(([role, list]) => ({ role, permissions: list })).sort((a, b) => a.role.localeCompare(b.role)),
+      matrix: [...matrix.entries()]
+        .map(([role, list]) => ({ role, permissions: list }))
+        .sort((a, b) => a.role.localeCompare(b.role)),
       controls: [
-        { name: "Autorização no servidor", status: "ok", detail: "Toda ação do Admin passa por verificação de papel e permissão no backend." },
-        { name: "Histórico imutável", status: "ok", detail: "O log de auditoria não pode ser alterado nem apagado, nem pela administração." },
-        { name: "Segredos fora do navegador", status: "ok", detail: "Chaves de integração ficam apenas no servidor; o painel guarda só o apelido." },
-        { name: "RLS nas tabelas públicas", status: "ok", detail: "Tabelas sensíveis são de uso exclusivo do servidor e negadas ao cliente." },
-        { name: "Verificação em duas etapas", status: ADMIN_MFA_REQUIRED ? "ok" : "pending", detail: ADMIN_MFA_REQUIRED ? "Exigida em todo o Admin." : "Desligada durante a construção; reativar antes da abertura ao público." },
+        {
+          name: "Autorização no servidor",
+          status: "ok",
+          detail: "Toda ação do Admin passa por verificação de papel e permissão no backend.",
+        },
+        {
+          name: "Histórico imutável",
+          status: "ok",
+          detail: "O log de auditoria não pode ser alterado nem apagado, nem pela administração.",
+        },
+        {
+          name: "Segredos fora do navegador",
+          status: "ok",
+          detail: "Chaves de integração ficam apenas no servidor; o painel guarda só o apelido.",
+        },
+        {
+          name: "RLS nas tabelas públicas",
+          status: "ok",
+          detail: "Tabelas sensíveis são de uso exclusivo do servidor e negadas ao cliente.",
+        },
+        {
+          name: "Verificação em duas etapas",
+          status: ADMIN_MFA_REQUIRED ? "ok" : "pending",
+          detail: ADMIN_MFA_REQUIRED
+            ? "Exigida em todo o Admin."
+            : "Desligada durante a construção; reativar antes da abertura ao público.",
+        },
       ],
     };
   });

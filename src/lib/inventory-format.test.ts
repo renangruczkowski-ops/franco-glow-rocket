@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { duplicateIdErrors, isValidHttpUrl, normalizeSpreadsheetText, parseFormattedText, validateCells, validateGridRows, type ImportFormat } from "@/lib/inventory-format";
+import {
+  duplicateIdErrors,
+  isValidHttpUrl,
+  normalizeSpreadsheetText,
+  parseFormattedText,
+  validateCells,
+  validateGridRows,
+  type ImportFormat,
+} from "@/lib/inventory-format";
 
 const BM: ImportFormat = {
   separator: " - ",
@@ -12,15 +20,34 @@ const BM: ImportFormat = {
   ],
 };
 
-const ok = (id: string, nome = "Unidade") => `${id} - ${nome} - https://example.com/${id}/1 - https://example.com/${id}/2`;
+const ok = (id: string, nome = "Unidade") =>
+  `${id} - ${nome} - https://example.com/${id}/1 - https://example.com/${id}/2`;
 
 describe("parseFormattedText (BM)", () => {
   it("lê quatro unidades separadas por ### preservando valores", () => {
-    const raw = [ok("ID001", "Nome A"), "###", ok("ID002", "Nome B"), "###", ok("ID003"), "###", ok("ID004")].join("\n");
+    const raw = [
+      ok("ID001", "Nome A"),
+      "###",
+      ok("ID002", "Nome B"),
+      "###",
+      ok("ID003"),
+      "###",
+      ok("ID004"),
+    ].join("\n");
     const r = parseFormattedText(raw, BM);
     expect(r.invalid).toEqual([]);
-    expect(r.units.map((u) => u.value)).toEqual([ok("ID001", "Nome A"), ok("ID002", "Nome B"), ok("ID003"), ok("ID004")]);
-    expect(r.units[0]!.cells).toEqual(["ID001", "Nome A", "https://example.com/ID001/1", "https://example.com/ID001/2"]);
+    expect(r.units.map((u) => u.value)).toEqual([
+      ok("ID001", "Nome A"),
+      ok("ID002", "Nome B"),
+      ok("ID003"),
+      ok("ID004"),
+    ]);
+    expect(r.units[0]!.cells).toEqual([
+      "ID001",
+      "Nome A",
+      "https://example.com/ID001/1",
+      "https://example.com/ID001/2",
+    ]);
   });
 
   it("uma unidade por linha funciona sem ###", () => {
@@ -45,7 +72,10 @@ describe("parseFormattedText (BM)", () => {
   });
 
   it("bloqueia separador dentro de um valor (ambíguo), sem importar parcialmente", () => {
-    const r = parseFormattedText(`ID1 - Nome - https://example.com/a - https://example.com/b - extra`, BM);
+    const r = parseFormattedText(
+      `ID1 - Nome - https://example.com/a - https://example.com/b - extra`,
+      BM,
+    );
     expect(r.units).toEqual([]);
     expect(r.invalid[0]!.reason).toContain("dentro de algum valor");
   });
@@ -69,15 +99,25 @@ describe("parseFormattedText (BM)", () => {
 
   it("bloqueia ID repetido no lote", () => {
     const r = parseFormattedText([ok("DUP"), "###", ok("DUP")].join("\n"), BM);
-    expect(r.invalid.some((e) => e.reason.includes('Unidade 2: ID da BM "DUP" repetido'))).toBe(true);
+    expect(r.invalid.some((e) => e.reason.includes('Unidade 2: ID da BM "DUP" repetido'))).toBe(
+      true,
+    );
   });
 });
 
 describe("parseFormattedText — padrão linha em branco (todos os produtos)", () => {
-  const GOOGLE: ImportFormat = { separator: "|", unitSeparator: "", fields: [
-    { label: "GMAIL", required: true }, { label: "SENHA", required: true }, { label: "COD2FA", required: true }, { label: "ID GOOGLE", required: true },
-  ] };
-  const g = (n: number) => `google0${n}@example.com|SenhaFake0${n}!|2FAFICTICIO0${n}|GOOGLETESTE00${n}`;
+  const GOOGLE: ImportFormat = {
+    separator: "|",
+    unitSeparator: "",
+    fields: [
+      { label: "GMAIL", required: true },
+      { label: "SENHA", required: true },
+      { label: "COD2FA", required: true },
+      { label: "ID GOOGLE", required: true },
+    ],
+  };
+  const g = (n: number) =>
+    `google0${n}@example.com|SenhaFake0${n}!|2FAFICTICIO0${n}|GOOGLETESTE00${n}`;
 
   it("linha em branco separa unidades sem ### (BM)", () => {
     const r = parseFormattedText([ok("ID001", "A"), "", ok("ID002", "B")].join("\n"), BM);
@@ -89,7 +129,12 @@ describe("parseFormattedText — padrão linha em branco (todos os produtos)", (
     const r = parseFormattedText([g(1), "", g(2)].join("\n"), GOOGLE);
     expect(r.invalid).toEqual([]);
     expect(r.units).toHaveLength(2);
-    expect(r.units[0]!.cells).toEqual(["google01@example.com", "SenhaFake01!", "2FAFICTICIO01", "GOOGLETESTE001"]);
+    expect(r.units[0]!.cells).toEqual([
+      "google01@example.com",
+      "SenhaFake01!",
+      "2FAFICTICIO01",
+      "GOOGLETESTE001",
+    ]);
   });
 
   it("várias linhas em branco seguidas valem como uma separação; brancos no início/fim não geram unidades", () => {
@@ -119,14 +164,24 @@ describe("parseFormattedText — padrão linha em branco (todos os produtos)", (
 
 describe("validateGridRows (grade)", () => {
   it("monta o valor canônico na ordem do formato, preservando células vazias não obrigatórias", () => {
-    const fmt: ImportFormat = { separator: " - ", unitSeparator: "###", fields: [{ label: "ID" }, { label: "Nome" }, { label: "Extra", required: false }] };
+    const fmt: ImportFormat = {
+      separator: " - ",
+      unitSeparator: "###",
+      fields: [{ label: "ID" }, { label: "Nome" }, { label: "Extra", required: false }],
+    };
     const r = validateGridRows([["X1", "Nome X", ""]], fmt);
     expect(r.invalid).toEqual([]);
     expect(r.units[0]!.value).toBe("X1 - Nome X - ");
   });
 
   it("ignora linhas totalmente vazias sem deslocar posições", () => {
-    const r = validateGridRows([["", "", "", ""], ["A", "N", "https://a.co/1", "https://a.co/2"]], BM);
+    const r = validateGridRows(
+      [
+        ["", "", "", ""],
+        ["A", "N", "https://a.co/1", "https://a.co/2"],
+      ],
+      BM,
+    );
     expect(r.invalid).toEqual([]);
     expect(r.units).toHaveLength(1);
   });
@@ -167,11 +222,19 @@ describe("validateCells / duplicateIdErrors / isValidHttpUrl", () => {
 describe("unitFields: formato explícito tem prioridade sobre 'Rótulo: valor'", () => {
   it("linha com URLs usa o formato confirmado, não o ':' da URL", async () => {
     const { unitFields } = await import("@/lib/customer-units");
-    const fmt = { separator: " - ", confirmed: true, unitSeparator: "###", unitType: "BM", version: 1,
+    const fmt = {
+      separator: " - ",
+      confirmed: true,
+      unitSeparator: "###",
+      unitType: "BM",
+      version: 1,
       fields: [
-        { label: "ID da BM", protected: false }, { label: "Nome da BM", protected: false },
-        { label: "Link 1", protected: true, kind: "link" as const }, { label: "Link 2", protected: true, kind: "link" as const },
-      ] };
+        { label: "ID da BM", protected: false },
+        { label: "Nome da BM", protected: false },
+        { label: "Link 1", protected: true, kind: "link" as const },
+        { label: "Link 2", protected: true, kind: "link" as const },
+      ],
+    };
     const raw = "QABM-001 - BM Fictícia Alfa - https://example.com/a/1 - https://example.com/a/2";
     const f = unitFields(raw, fmt);
     expect(f?.map((x) => x.label)).toEqual(["ID da BM", "Nome da BM", "Link 1", "Link 2"]);
@@ -193,10 +256,13 @@ describe("normalizeSpreadsheetText: colagem de planilha com tabulação", () => 
     ],
   };
   it("converte linhas tabuladas para o separador confirmado e preserva células vazias", () => {
-    const raw = "ID1\tBM Alfa\thttps://ex.com/a/1\thttps://ex.com/a/2\n\nID2\tBM Beta\thttps://ex.com/b/1\t";
+    const raw =
+      "ID1\tBM Alfa\thttps://ex.com/a/1\thttps://ex.com/a/2\n\nID2\tBM Beta\thttps://ex.com/b/1\t";
     const r = normalizeSpreadsheetText(raw, fmt);
     expect(r.headerError).toBeNull();
-    expect(r.text).toBe("ID1 - BM Alfa - https://ex.com/a/1 - https://ex.com/a/2\n\nID2 - BM Beta - https://ex.com/b/1 - ");
+    expect(r.text).toBe(
+      "ID1 - BM Alfa - https://ex.com/a/1 - https://ex.com/a/2\n\nID2 - BM Beta - https://ex.com/b/1 - ",
+    );
   });
   it("aponta o cabeçalho da planilha como erro claro", () => {
     const raw = "id\tnome\tlink1\tlink2\nID1\tBM Alfa\thttps://ex.com/a/1\thttps://ex.com/a/2";
@@ -210,7 +276,10 @@ describe("normalizeSpreadsheetText: colagem de planilha com tabulação", () => 
     expect(r.text).toBe(raw);
   });
   it("lote tabulado convertido passa no parseFormattedText e valida links", () => {
-    const raw = normalizeSpreadsheetText("ID1\tBM Alfa\thttps://ex.com/a/1\thttps://ex.com/a/2", fmt).text;
+    const raw = normalizeSpreadsheetText(
+      "ID1\tBM Alfa\thttps://ex.com/a/1\thttps://ex.com/a/2",
+      fmt,
+    ).text;
     const parsed = parseFormattedText(raw, fmt);
     expect(parsed.units).toHaveLength(1);
     expect(parsed.invalid).toHaveLength(0);
@@ -218,9 +287,29 @@ describe("normalizeSpreadsheetText: colagem de planilha com tabulação", () => 
   });
 
   it("numera o ID repetido pela linha da grade mesmo com uma linha recusada antes", () => {
-    const f = { separator: " - ", unitSeparator: "", fields: [{ label: "ID", required: true }, { label: "Link", required: true, kind: "link" as const }] };
-    const r = validateGridRows([["A1", "https://example.com/1"], ["A2", "nao-e-link"], ["A1", "https://example.com/3"]], f);
-    expect(r.invalid.some((e) => e.reason.includes('Unidade 3: ID "A1" repetido (já está na unidade 1)'))).toBe(true);
-    expect(r.invalid.some((e) => e.reason.startsWith("Unidade 2:") && e.reason.includes("link"))).toBe(true);
+    const f = {
+      separator: " - ",
+      unitSeparator: "",
+      fields: [
+        { label: "ID", required: true },
+        { label: "Link", required: true, kind: "link" as const },
+      ],
+    };
+    const r = validateGridRows(
+      [
+        ["A1", "https://example.com/1"],
+        ["A2", "nao-e-link"],
+        ["A1", "https://example.com/3"],
+      ],
+      f,
+    );
+    expect(
+      r.invalid.some((e) =>
+        e.reason.includes('Unidade 3: ID "A1" repetido (já está na unidade 1)'),
+      ),
+    ).toBe(true);
+    expect(
+      r.invalid.some((e) => e.reason.startsWith("Unidade 2:") && e.reason.includes("link")),
+    ).toBe(true);
   });
 });

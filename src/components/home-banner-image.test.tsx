@@ -7,7 +7,9 @@ afterEach(cleanup);
 describe("selected home banner", () => {
   it("mounts only the chosen artwork before its load and reports readiness only after load", () => {
     const ready = vi.fn();
-    const { container, rerender } = render(<HomeBannerImage source="/first.webp" title="First" id="1" onReady={ready} />);
+    const { container, rerender } = render(
+      <HomeBannerImage source="/first.webp" title="First" id="1" onReady={ready} />,
+    );
     expect(container.querySelectorAll("img")).toHaveLength(1);
     expect(ready).not.toHaveBeenCalled();
     const first = container.querySelector("img");

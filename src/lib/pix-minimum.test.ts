@@ -10,7 +10,7 @@ const MIN_MESSAGE = "O valor mínimo para pagamento por PIX é R$ 5,00.";
 describe("mínimo de R$ 5,00 no PIX Asaas", () => {
   it("servidor bloqueia pedido PIX Asaas abaixo de 500 centavos antes de criar pedido/reserva", () => {
     const guard = checkoutServer.indexOf('provider === "asaas" && total < 500');
-    const orderInsert = checkoutServer.indexOf('db.from("orders").insert');
+    const orderInsert = checkoutServer.search(/db\s*\.from\("orders"\)\s*\.insert/);
     expect(guard).toBeGreaterThan(-1);
     expect(orderInsert).toBeGreaterThan(guard);
     expect(checkoutServer).toContain(MIN_MESSAGE);

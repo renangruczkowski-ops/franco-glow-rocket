@@ -3,7 +3,11 @@ import { useRouterState } from "@tanstack/react-router";
 
 export type Theme = "dark" | "light";
 
-const ThemeContext = createContext<{ theme: Theme; toggle: () => void; forced: boolean }>({ theme: "dark", toggle: () => {}, forced: false });
+const ThemeContext = createContext<{ theme: Theme; toggle: () => void; forced: boolean }>({
+  theme: "dark",
+  toggle: () => {},
+  forced: false,
+});
 
 /** Rotas do ecossistema Proxy sempre escuras, sem alterar a preferência salva. */
 export const isProxyPath = (p: string) => /^\/(proxy|dashboard\/proxy)(\/|$)/.test(p);
@@ -46,20 +50,31 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }, THEME_FADE_MS + 60);
   }
 
-  useEffect(() => () => {
-    if (fadeTimer.current !== undefined) window.clearTimeout(fadeTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (fadeTimer.current !== undefined) window.clearTimeout(fadeTimer.current);
+    },
+    [],
+  );
 
   function toggle() {
     if (!forced && isTempEmailPath(pathname)) fadeThemeChange();
     setTheme((current) => {
       const next: Theme = current === "dark" ? "light" : "dark";
-      try { window.localStorage.setItem("franco-theme", next); } catch { /* indisponível */ }
+      try {
+        window.localStorage.setItem("franco-theme", next);
+      } catch {
+        /* indisponível */
+      }
       return next;
     });
   }
 
-  return <ThemeContext.Provider value={{ theme: forced ? "dark" : theme, toggle, forced }}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={{ theme: forced ? "dark" : theme, toggle, forced }}>
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {

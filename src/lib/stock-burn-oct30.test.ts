@@ -16,10 +16,13 @@ const offers = [
 const end = "2026-10-31T23:59:00-03:00";
 
 describe("queima autorizada em 30/out", () => {
-  it.each(offers)("%s aplica preço de queima e retorna ao normal no prazo", (_code, regular, promotional) => {
-    const row = { price_cents: regular, promo_price_cents: promotional, promo_ends_at: end };
-    expect(effectivePriceCents(row, Date.parse("2026-11-01T02:58:59Z"))).toBe(promotional);
-    expect(effectivePriceCents(row, Date.parse("2026-11-01T02:59:00Z"))).toBe(regular);
-    expect(promoActive(row, Date.parse("2026-11-01T02:59:00Z"))).toBe(false);
-  });
+  it.each(offers)(
+    "%s aplica preço de queima e retorna ao normal no prazo",
+    (_code, regular, promotional) => {
+      const row = { price_cents: regular, promo_price_cents: promotional, promo_ends_at: end };
+      expect(effectivePriceCents(row, Date.parse("2026-11-01T02:58:59Z"))).toBe(promotional);
+      expect(effectivePriceCents(row, Date.parse("2026-11-01T02:59:00Z"))).toBe(regular);
+      expect(promoActive(row, Date.parse("2026-11-01T02:59:00Z"))).toBe(false);
+    },
+  );
 });

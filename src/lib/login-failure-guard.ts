@@ -7,7 +7,11 @@
  */
 export type Throttle = { allow(key: string, now?: number): boolean };
 
-export function createThrottle(opts: { limit: number; windowMs: number; maxKeys?: number }): Throttle {
+export function createThrottle(opts: {
+  limit: number;
+  windowMs: number;
+  maxKeys?: number;
+}): Throttle {
   const { limit, windowMs, maxKeys = 500 } = opts;
   const hits = new Map<string, number[]>();
   return {
@@ -42,4 +46,3 @@ export function isSameSite(origin: string | null, hosts: string[]): boolean {
   if (!originHost) return false;
   return hosts.some((h) => h.trim().toLowerCase() === originHost.toLowerCase());
 }
-

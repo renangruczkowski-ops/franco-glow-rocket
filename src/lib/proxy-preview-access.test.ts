@@ -19,18 +19,44 @@ import { decideProxyPreview } from "@/lib/proxy-preview-access";
 describe("decideProxyPreview", () => {
   const active = { is_qa_account: false, account_status: "active" };
   it("Admin com permissão de Proxy e Super Admin veem prévia administrativa", () => {
-    expect(decideProxyPreview({ profile: active, roles: ["admin"], permissions: ["catalog:read"] })).toBe("admin");
-    expect(decideProxyPreview({ profile: active, roles: ["super_admin"], permissions: [] })).toBe("admin");
-    expect(decideProxyPreview({ profile: active, roles: ["super_admin", "customer"], permissions: [] })).toBe("admin");
+    expect(
+      decideProxyPreview({ profile: active, roles: ["admin"], permissions: ["catalog:read"] }),
+    ).toBe("admin");
+    expect(decideProxyPreview({ profile: active, roles: ["super_admin"], permissions: [] })).toBe(
+      "admin",
+    );
+    expect(
+      decideProxyPreview({ profile: active, roles: ["super_admin", "customer"], permissions: [] }),
+    ).toBe("admin");
   });
   it("QA ativo mantém modo QA (único que registra)", () => {
-    expect(decideProxyPreview({ profile: { is_qa_account: true, account_status: "active" }, roles: [], permissions: [] })).toBe("qa");
+    expect(
+      decideProxyPreview({
+        profile: { is_qa_account: true, account_status: "active" },
+        roles: [],
+        permissions: [],
+      }),
+    ).toBe("qa");
   });
   it("visitante, cliente comum, suporte sem permissão e conta inativa ficam bloqueados", () => {
     expect(decideProxyPreview({ profile: null, roles: [], permissions: [] })).toBeNull();
     expect(decideProxyPreview({ profile: active, roles: [], permissions: [] })).toBeNull();
-    expect(decideProxyPreview({ profile: active, roles: ["support_agent"], permissions: ["customers:read"] })).toBeNull();
-    expect(decideProxyPreview({ profile: { is_qa_account: false, account_status: "blocked" }, roles: ["super_admin"], permissions: [] })).toBeNull();
-    expect(decideProxyPreview({ profile: active, roles: [], permissions: ["catalog:read"] })).toBeNull();
+    expect(
+      decideProxyPreview({
+        profile: active,
+        roles: ["support_agent"],
+        permissions: ["customers:read"],
+      }),
+    ).toBeNull();
+    expect(
+      decideProxyPreview({
+        profile: { is_qa_account: false, account_status: "blocked" },
+        roles: ["super_admin"],
+        permissions: [],
+      }),
+    ).toBeNull();
+    expect(
+      decideProxyPreview({ profile: active, roles: [], permissions: ["catalog:read"] }),
+    ).toBeNull();
   });
 });

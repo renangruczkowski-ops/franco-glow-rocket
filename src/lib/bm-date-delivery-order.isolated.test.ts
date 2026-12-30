@@ -84,9 +84,17 @@ function label(value: string) {
 }
 
 async function takeOne(db: PGlite, product: number, order: string): Promise<string> {
-  const before = new Set((await db.query<{ id: string }>("SELECT id::text id FROM inventory_items WHERE status='reserved'")).rows.map((r) => r.id));
+  const before = new Set(
+    (
+      await db.query<{ id: string }>(
+        "SELECT id::text id FROM inventory_items WHERE status='reserved'",
+      )
+    ).rows.map((r) => r.id),
+  );
   await db.query("SELECT reserve_inventory_items_service($1, 1, $2, 20)", [product, order]);
-  const after = await db.query<{ id: string; v: string }>("SELECT id::text id, secret_payload->>'value' v FROM inventory_items WHERE status='reserved'");
+  const after = await db.query<{ id: string; v: string }>(
+    "SELECT id::text id, secret_payload->>'value' v FROM inventory_items WHERE status='reserved'",
+  );
   const picked = after.rows.filter((r) => !before.has(r.id));
   expect(picked).toHaveLength(1);
   const value = picked[0]?.v;
@@ -146,7 +154,9 @@ describe("data de criação da BM nos três formatos", () => {
       );
       expect(rows.rows[0]?.d, value).toBeNull();
     }
-    const nullPayload = await db.query<{ d: string | null }>("SELECT public.inventory_unit_created_on(NULL::jsonb)::text d");
+    const nullPayload = await db.query<{ d: string | null }>(
+      "SELECT public.inventory_unit_created_on(NULL::jsonb)::text d",
+    );
     expect(nullPayload.rows[0]?.d).toBeNull();
     await db.close();
   });

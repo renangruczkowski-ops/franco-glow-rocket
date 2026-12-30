@@ -21,11 +21,19 @@ export type BalanceAlertState = {
 /** Converte a resposta GET /balance ({ data: { balance: 0.43, currency: "BRL" } }) em centavos. */
 export function parseSupplierBalanceCents(body: unknown): number | null {
   const root = (body ?? {}) as Record<string, unknown>;
-  const d = ((root["data"] as Record<string, unknown> | undefined) ?? root) as Record<string, unknown>;
+  const d = ((root["data"] as Record<string, unknown> | undefined) ?? root) as Record<
+    string,
+    unknown
+  >;
   const currency = d["currency"];
   if (typeof currency === "string" && currency.toUpperCase() !== "BRL") return null;
   const raw = d["balance"] ?? d["amount"];
-  const n = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() !== "" ? Number(raw.replace(",", ".")) : NaN;
+  const n =
+    typeof raw === "number"
+      ? raw
+      : typeof raw === "string" && raw.trim() !== ""
+        ? Number(raw.replace(",", "."))
+        : NaN;
   if (!Number.isFinite(n)) return null;
   return Math.round(n * 100);
 }
@@ -42,10 +50,19 @@ export function shouldCheckBalance(state: BalanceAlertState | null, now: number)
 }
 
 /** Decide se avisa agora: primeira vez abaixo do limite, piorou de nível, ou 12 h sem novo aviso. */
-export function decideBalanceAlert(state: BalanceAlertState | null, cents: number, now: number): { alert: boolean; level: BalanceLevel; next: BalanceAlertState } {
+export function decideBalanceAlert(
+  state: BalanceAlertState | null,
+  cents: number,
+  now: number,
+): { alert: boolean; level: BalanceLevel; next: BalanceAlertState } {
   const level = balanceLevel(cents);
   const checked_at = new Date(now).toISOString();
-  if (level === "ok") return { alert: false, level, next: { checked_at, balance_cents: cents, alerted_at: null, alerted_level: null } };
+  if (level === "ok")
+    return {
+      alert: false,
+      level,
+      next: { checked_at, balance_cents: cents, alerted_at: null, alerted_level: null },
+    };
   const lastAt = state?.alerted_at ? new Date(state.alerted_at).getTime() : NaN;
   const worsened = level === "empty" && state?.alerted_level !== "empty";
   const alert = !Number.isFinite(lastAt) || worsened || now - lastAt >= BALANCE_REMIND_EVERY_MS;
@@ -54,7 +71,12 @@ export function decideBalanceAlert(state: BalanceAlertState | null, cents: numbe
     level,
     next: alert
       ? { checked_at, balance_cents: cents, alerted_at: checked_at, alerted_level: level }
-      : { checked_at, balance_cents: cents, alerted_at: state?.alerted_at ?? null, alerted_level: state?.alerted_level ?? null },
+      : {
+          checked_at,
+          balance_cents: cents,
+          alerted_at: state?.alerted_at ?? null,
+          alerted_level: state?.alerted_level ?? null,
+        },
   };
 }
 

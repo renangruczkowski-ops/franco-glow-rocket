@@ -9,7 +9,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "brand-gradient text-primary-foreground brand-shadow hover:-translate-y-px hover:brightness-95",
+        default:
+          "brand-gradient text-primary-foreground brand-shadow hover:-translate-y-px hover:brightness-95",
         destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:
           "border border-input bg-transparent text-foreground hover:border-primary/70 hover:bg-accent",

@@ -29,7 +29,10 @@ import { useViewAsUserId, installViewModeGuard } from "@/lib/view-mode";
 import { WhatsappFloat } from "@/components/whatsapp-float";
 
 function NotFoundComponent() {
-  const links: Array<{ to: "/" | "/loja" | "/mais-vendidos" | "/dashboard/suporte"; label: string }> = [
+  const links: Array<{
+    to: "/" | "/loja" | "/mais-vendidos" | "/dashboard/suporte";
+    label: string;
+  }> = [
     { to: "/loja", label: "Ver a loja" },
     { to: "/mais-vendidos", label: "Mais vendidos" },
     { to: "/dashboard/suporte", label: "Falar com o suporte" },
@@ -38,14 +41,29 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-5">
       <div className="max-w-md text-center">
         <p className="font-display text-7xl font-bold text-brand-light">404</p>
-        <h1 className="mt-4 font-display text-2xl font-semibold text-foreground">Página não encontrada</h1>
+        <h1 className="mt-4 font-display text-2xl font-semibold text-foreground">
+          Página não encontrada
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           O endereço que você acessou não existe ou foi movido. Confira uma das opções abaixo.
         </p>
         <div className="mt-7 flex flex-col items-center gap-3">
-          <Link to="/" className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">Voltar ao início</Link>
+          <Link
+            to="/"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Voltar ao início
+          </Link>
           <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
-            {links.map(link => <Link key={link.to} to={link.to} className="font-medium text-brand-light hover:underline">{link.label}</Link>)}
+            {links.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="font-medium text-brand-light hover:underline"
+              >
+                {link.label}
+              </Link>
+            ))}
           </div>
         </div>
       </div>
@@ -109,7 +127,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Manrope:wght@400;500;600;700;800&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Manrope:wght@400;500;600;700;800&display=swap",
+      },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
@@ -143,17 +164,28 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-        <AccountAccessGate>
-        <CartProvider>
-        <BmCartProvider>
-          <MaintenanceNotice />
-          <StorefrontViewShell><SectionGate><Outlet /></SectionGate></StorefrontViewShell>
-          {!viewAs && <><AnalyticsTracker /><AnalyticsConsent /><CartSheet /><CartSync /></>}
-          <WhatsappFloat />
-          <Toaster richColors />
-        </BmCartProvider>
-        </CartProvider>
-        </AccountAccessGate>
+          <AccountAccessGate>
+            <CartProvider>
+              <BmCartProvider>
+                <MaintenanceNotice />
+                <StorefrontViewShell>
+                  <SectionGate>
+                    <Outlet />
+                  </SectionGate>
+                </StorefrontViewShell>
+                {!viewAs && (
+                  <>
+                    <AnalyticsTracker />
+                    <AnalyticsConsent />
+                    <CartSheet />
+                    <CartSync />
+                  </>
+                )}
+                <WhatsappFloat />
+                <Toaster richColors />
+              </BmCartProvider>
+            </CartProvider>
+          </AccountAccessGate>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

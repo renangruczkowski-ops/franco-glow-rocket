@@ -9,10 +9,13 @@ export type RevokeCheck = {
   superAdminCount: number;
 };
 
-export type RevokeDecision = { allowed: true } | { allowed: false; reason: "self_revoke" | "last_super_admin" };
+export type RevokeDecision =
+  { allowed: true } | { allowed: false; reason: "self_revoke" | "last_super_admin" };
 
 export function checkRevoke(input: RevokeCheck): RevokeDecision {
-  if (input.targetUserId && input.targetUserId === input.actorUserId) return { allowed: false, reason: "self_revoke" };
-  if (input.targetRole === "super_admin" && input.superAdminCount <= 1) return { allowed: false, reason: "last_super_admin" };
+  if (input.targetUserId && input.targetUserId === input.actorUserId)
+    return { allowed: false, reason: "self_revoke" };
+  if (input.targetRole === "super_admin" && input.superAdminCount <= 1)
+    return { allowed: false, reason: "last_super_admin" };
   return { allowed: true };
 }

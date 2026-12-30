@@ -39,9 +39,7 @@ export async function sendPendingDeliveryEmails(): Promise<DeliveryEmailOutcome>
     .gte("updated_at", since)
     // Same rule as below, pushed into the query: a short batch must never be
     // filled by orders that will be filtered out before sending.
-    .or(
-      `updated_at.gte.${SHIPPED_AT},order_number.in.(${[...BACKFILL_ORDER_NUMBERS].join(",")})`,
-    )
+    .or(`updated_at.gte.${SHIPPED_AT},order_number.in.(${[...BACKFILL_ORDER_NUMBERS].join(",")})`)
     .order("updated_at", { ascending: true })
     // Candidate window is wider than BATCH: already-emailed orders are filtered
     // below, so a small limit would starve newer orders behind marked ones.

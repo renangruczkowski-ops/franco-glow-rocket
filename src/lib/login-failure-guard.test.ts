@@ -42,7 +42,9 @@ describe("isSameSite", () => {
 
   it("recusa outro site, origem forjada ou chamada sem origem", () => {
     expect(isSameSite("https://golpe.example", ["francocontingencia.com"])).toBe(false);
-    expect(isSameSite("https://francocontingencia.com.evil.example", ["francocontingencia.com"])).toBe(false);
+    expect(
+      isSameSite("https://francocontingencia.com.evil.example", ["francocontingencia.com"]),
+    ).toBe(false);
     expect(isSameSite(null, ["francocontingencia.com"])).toBe(false);
     expect(isSameSite("https://francocontingencia.com", [])).toBe(false);
   });

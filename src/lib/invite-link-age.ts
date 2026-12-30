@@ -8,17 +8,30 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** Data de hoje em São Paulo no formato AAAA-MM-DD. */
 export function saoPauloDay(now: number): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(now));
 }
 
 /** Hora (0–23) atual em São Paulo. */
 export function saoPauloHour(now: number): number {
-  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }).format(new Date(now)));
+  return Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(now)),
+  );
 }
 
 /** Dias inteiros desde a geração do link (datas AAAA-MM-DD, calendário). */
 export function linkAgeDays(generatedOn: string, today: string): number {
-  return Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${generatedOn}T00:00:00Z`)) / DAY);
+  return Math.floor(
+    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${generatedOn}T00:00:00Z`)) / DAY,
+  );
 }
 
 export type LinkAgeLevel = "ok" | "warn" | "expired";
@@ -30,7 +43,9 @@ export function linkAgeLevel(ageDays: number): LinkAgeLevel {
 
 /** Dia em que o link completa 30 dias (AAAA-MM-DD). */
 export function linkExpiryDay(generatedOn: string): string {
-  return new Date(Date.parse(`${generatedOn}T00:00:00Z`) + LINK_LIFETIME_DAYS * DAY).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${generatedOn}T00:00:00Z`) + LINK_LIFETIME_DAYS * DAY)
+    .toISOString()
+    .slice(0, 10);
 }
 
 /**
@@ -43,7 +58,8 @@ export function parseSheetDate(value: unknown, today: string): string | null {
   }
   const m = /^\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*$/.exec(String(value ?? ""));
   if (!m) return null;
-  const d = Number(m[1]), mo = Number(m[2]);
+  const d = Number(m[1]),
+    mo = Number(m[2]);
   if (d < 1 || d > 31 || mo < 1 || mo > 12) return null;
   let y = m[3] ? Number(m[3]) : Number(today.slice(0, 4));
   if (y < 100) y += 2000;
@@ -55,7 +71,15 @@ export function parseSheetDate(value: unknown, today: string): string | null {
 }
 
 export type LinkUnit = { productId: number; productName: string; generatedOn: string };
-export type LinkAgeGroup = { productId: number; productName: string; generatedOn: string; expiresOn: string; ageDays: number; level: Exclude<LinkAgeLevel, "ok">; count: number };
+export type LinkAgeGroup = {
+  productId: number;
+  productName: string;
+  generatedOn: string;
+  expiresOn: string;
+  ageDays: number;
+  level: Exclude<LinkAgeLevel, "ok">;
+  count: number;
+};
 
 /** Agrupa as unidades à venda que já precisam de aviso (por produto e data do link). */
 export function groupLinkAlerts(units: LinkUnit[], today: string): LinkAgeGroup[] {
@@ -67,9 +91,20 @@ export function groupLinkAlerts(units: LinkUnit[], today: string): LinkAgeGroup[
     const key = `${u.productId}:${u.generatedOn}`;
     const g = map.get(key);
     if (g) g.count++;
-    else map.set(key, { productId: u.productId, productName: u.productName, generatedOn: u.generatedOn, expiresOn: linkExpiryDay(u.generatedOn), ageDays, level, count: 1 });
+    else
+      map.set(key, {
+        productId: u.productId,
+        productName: u.productName,
+        generatedOn: u.generatedOn,
+        expiresOn: linkExpiryDay(u.generatedOn),
+        ageDays,
+        level,
+        count: 1,
+      });
   }
-  return [...map.values()].sort((a, b) => (a.level === b.level ? b.ageDays - a.ageDays : a.level === "expired" ? -1 : 1));
+  return [...map.values()].sort((a, b) =>
+    a.level === b.level ? b.ageDays - a.ageDays : a.level === "expired" ? -1 : 1,
+  );
 }
 
 /** Avisa uma vez por dia (horário de São Paulo), a partir das 9h. */
@@ -83,7 +118,17 @@ export function formatDayBr(iso: string): string {
 
 /** Texto da coluna "Status no site" da planilha da dona quando a BM é vendida. */
 function saoPauloWhen(at: string | null): string {
-  return at ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(at)).replace(", ", " às ") : "";
+  return at
+    ? new Intl.DateTimeFormat("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+        .format(new Date(at))
+        .replace(", ", " às ")
+    : "";
 }
 
 export function soldSheetText(orderNumber: number | null, soldAt: string | null): string {

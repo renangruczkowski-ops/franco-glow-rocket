@@ -6,6 +6,8 @@ import { useStorefront } from "@/lib/storefront";
 export function CartSync() {
   const { data } = useStorefront();
   const { sync } = useCart();
-  useEffect(() => { if (data) sync(data.products); }, [data, sync]);
+  useEffect(() => {
+    if (data) sync(data.products);
+  }, [data, sync]);
   return null;
 }

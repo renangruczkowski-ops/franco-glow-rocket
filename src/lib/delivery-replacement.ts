@@ -1,15 +1,31 @@
 import { deliveryUnits } from "./delivery-content";
 
 export type ReplacedReason = "expired" | "error";
-export type ExpiredUnit = { id: string; name: string; status: "expired"; reason: ReplacedReason; label: string; value: string; replacedBy: number | null };
-export type PresentedUnit = { index: number; value: string; status: "replacement" | "original"; replaces: { id: string; name: string } | null };
+export type ExpiredUnit = {
+  id: string;
+  name: string;
+  status: "expired";
+  reason: ReplacedReason;
+  label: string;
+  value: string;
+  replacedBy: number | null;
+};
+export type PresentedUnit = {
+  index: number;
+  value: string;
+  status: "replacement" | "original";
+  replaces: { id: string; name: string } | null;
+};
 
 /** Public BM identity of a delivered line (ID and name only; links never leave this helper). */
 export function unitIdentity(value: string): { id: string | null; name: string | null } {
-  const parts = value.split(/\t| \| /).map(p => p.trim());
+  const parts = value.split(/\t| \| /).map((p) => p.trim());
   const id = parts[0] && /^\d{6,20}$/.test(parts[0]) ? parts[0] : null;
   const rawName = parts[1] ?? "";
-  const name = rawName && !/https?:|token=/i.test(rawName) && !/^troca\s*\/\s*reposi/i.test(rawName) ? rawName : null;
+  const name =
+    rawName && !/https?:|token=/i.test(rawName) && !/^troca\s*\/\s*reposi/i.test(rawName)
+      ? rawName
+      : null;
   return { id, name };
 }
 
@@ -33,7 +49,8 @@ export function replacementPresentation(payload: unknown, quantity: number) {
   if (!repair || typeof repair !== "object" || Array.isArray(repair)) return null;
   const r = repair as Record<string, unknown>;
   const units = deliveryUnits(payload, quantity);
-  if (r["version"] !== 1 || !units || !Array.isArray(r["expired"]) || r["expired"].length < 1) return null;
+  if (r["version"] !== 1 || !units || !Array.isArray(r["expired"]) || r["expired"].length < 1)
+    return null;
   const positions = r["replaced_units"];
   let replaced: Set<number>;
   let order: number[];
@@ -43,23 +60,44 @@ export function replacementPresentation(payload: unknown, quantity: number) {
     order = units.map((_, i) => i);
   } else {
     if (!Array.isArray(positions) || positions.length !== r["expired"].length) return null;
-    if (!positions.every(i => Number.isInteger(i) && i >= 0 && i < quantity)) return null;
+    if (!positions.every((i) => Number.isInteger(i) && i >= 0 && i < quantity)) return null;
     replaced = new Set(positions as number[]);
     if (replaced.size !== positions.length) return null;
     order = positions as number[];
   }
-  const at = typeof r["recorded_at"] === "string" && !Number.isNaN(Date.parse(r["recorded_at"])) ? new Date(r["recorded_at"]).toISOString() : null;
+  const at =
+    typeof r["recorded_at"] === "string" && !Number.isNaN(Date.parse(r["recorded_at"]))
+      ? new Date(r["recorded_at"]).toISOString()
+      : null;
   const expired: ExpiredUnit[] = [];
   for (const [k, entry] of (r["expired"] as unknown[]).entries()) {
     if (!entry || typeof entry !== "object") return null;
     const e = entry as Record<string, unknown>;
-    if (typeof e["id"] !== "string" || !OLD_BM_ID.test(e["id"]) || typeof e["name"] !== "string" || /https?:|token=/i.test(e["name"])) return null;
+    if (
+      typeof e["id"] !== "string" ||
+      !OLD_BM_ID.test(e["id"]) ||
+      typeof e["name"] !== "string" ||
+      /https?:|token=/i.test(e["name"])
+    )
+      return null;
     const reason: ReplacedReason = e["reason"] === "error" ? "error" : "expired";
-    expired.push({ id: e["id"], name: e["name"], status: "expired", reason, ...COPY[reason], replacedBy: order[k] ?? null });
+    expired.push({
+      id: e["id"],
+      name: e["name"],
+      status: "expired",
+      reason,
+      ...COPY[reason],
+      replacedBy: order[k] ?? null,
+    });
   }
   const presented: PresentedUnit[] = units.map((value, index) => {
-    const old = expired.find(e => e.replacedBy === index);
-    return { index, value, status: replaced.has(index) ? "replacement" : "original", replaces: old ? { id: old.id, name: old.name } : null };
+    const old = expired.find((e) => e.replacedBy === index);
+    return {
+      index,
+      value,
+      status: replaced.has(index) ? "replacement" : "original",
+      replaces: old ? { id: old.id, name: old.name } : null,
+    };
   });
   return { expired, units: presented, replacedAt: at };
 }

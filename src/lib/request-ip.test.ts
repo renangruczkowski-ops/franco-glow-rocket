@@ -8,7 +8,10 @@ describe("IP confiável", () => {
 });
 import { trustedIp } from "./request-ip";
 describe("origem do IP", () => {
-  it("descarta cabeçalho forjado fora da borda confiável", () => expect(trustedIp("1.2.3.4", false)).toBeNull());
-  it("aceita cabeçalho válido vindo da borda", () => expect(trustedIp("1.2.3.4", true)).toBe("1.2.3.4"));
-  it("borda com valor inválido vira indisponível", () => expect(trustedIp("1.2.3.4, 5.6.7.8", true)).toBeNull());
+  it("descarta cabeçalho forjado fora da borda confiável", () =>
+    expect(trustedIp("1.2.3.4", false)).toBeNull());
+  it("aceita cabeçalho válido vindo da borda", () =>
+    expect(trustedIp("1.2.3.4", true)).toBe("1.2.3.4"));
+  it("borda com valor inválido vira indisponível", () =>
+    expect(trustedIp("1.2.3.4, 5.6.7.8", true)).toBeNull());
 });

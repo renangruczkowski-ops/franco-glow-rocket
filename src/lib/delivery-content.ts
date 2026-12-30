@@ -11,7 +11,11 @@ export function completeDelivery(payload: unknown, quantity: number): boolean {
   if (!deliveryValue(payload)) return false;
   if (quantity === 1) return true;
   const units = (payload as Record<string, unknown>)["units"];
-  return Array.isArray(units) && units.length === quantity && units.every(unit => deliveryValue(unit) !== null);
+  return (
+    Array.isArray(units) &&
+    units.length === quantity &&
+    units.every((unit) => deliveryValue(unit) !== null)
+  );
 }
 
 /** Conteúdo de cada unidade, exatamente como foi entregue (uma posição por unidade). */
@@ -22,5 +26,5 @@ export function deliveryUnits(payload: unknown, quantity: number): string[] | nu
     const one = Array.isArray(units) && units.length === 1 ? deliveryValue(units[0]) : null;
     return [one ?? deliveryValue(payload)!];
   }
-  return ((payload as Record<string, unknown>)["units"] as unknown[]).map(u => deliveryValue(u)!);
+  return ((payload as Record<string, unknown>)["units"] as unknown[]).map((u) => deliveryValue(u)!);
 }

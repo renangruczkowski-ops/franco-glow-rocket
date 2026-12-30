@@ -28,5 +28,10 @@ export function bannerImage(source: string) {
   const match = variants.find(([original]) => original.url === pathname);
   if (!match) return { src: source };
   const [, small, large] = match;
-  return { src: large.url, srcSet: `${small.url} 768w, ${large.url} 1536w`, width: 1536, height: 1024 };
+  return {
+    src: large.url,
+    srcSet: `${small.url} 768w, ${large.url} 1536w`,
+    width: 1536,
+    height: 1024,
+  };
 }

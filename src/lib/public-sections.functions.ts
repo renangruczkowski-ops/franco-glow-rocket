@@ -7,6 +7,9 @@ export const getPublicSections = createServerFn({ method: "GET" }).handler(async
   if (error) throw new Error("Não foi possível consultar as seções.");
   const map: Record<string, boolean> = {};
   const order: Record<string, number> = {};
-  for (const row of data ?? []) { map[row.key] = row.visible; order[row.key] = row.sort_order; }
+  for (const row of data ?? []) {
+    map[row.key] = row.visible;
+    order[row.key] = row.sort_order;
+  }
   return { map, order };
 });

@@ -13,7 +13,8 @@ export const storefrontMetaSchema = z.object({
 export type StorefrontMeta = z.infer<typeof storefrontMetaSchema>;
 
 type Json = Record<string, unknown>;
-const asObject = (value: unknown): Json => (value && typeof value === "object" && !Array.isArray(value) ? { ...(value as Json) } : {});
+const asObject = (value: unknown): Json =>
+  value && typeof value === "object" && !Array.isArray(value) ? { ...(value as Json) } : {};
 
 /** Marca interna de sociedade (estoque de terceiros). Uso apenas no Admin; nunca renderizar na loja. */
 export function readPartnership(attributes: unknown): boolean {
@@ -25,7 +26,9 @@ export function readStorefrontMeta(attributes: unknown): StorefrontMeta {
   const obj = asObject(attributes);
   return {
     tag: typeof obj["tag"] === "string" ? obj["tag"] : "",
-    list: Array.isArray(obj["list"]) ? obj["list"].filter((x): x is string => typeof x === "string") : [],
+    list: Array.isArray(obj["list"])
+      ? obj["list"].filter((x): x is string => typeof x === "string")
+      : [],
     rank: typeof obj["rank"] === "number" ? obj["rank"] : null,
     ...(obj["top"] === undefined ? {} : { top: readProductTop(obj["top"]) }),
   };
@@ -38,12 +41,17 @@ export function readStorefrontMeta(attributes: unknown): StorefrontMeta {
  */
 export function mergeStorefrontMeta(current: unknown, meta: StorefrontMeta): Json {
   const next = asObject(current);
-  if (meta.tag) next["tag"] = meta.tag; else delete next["tag"];
+  if (meta.tag) next["tag"] = meta.tag;
+  else delete next["tag"];
   const list = meta.list.map((s) => s.trim()).filter(Boolean);
-  if (list.length) next["list"] = list; else delete next["list"];
-  if (meta.rank != null) next["rank"] = meta.rank; else delete next["rank"];
+  if (list.length) next["list"] = list;
+  else delete next["list"];
+  if (meta.rank != null) next["rank"] = meta.rank;
+  else delete next["rank"];
   if (meta.top !== undefined) next["top"] = meta.top;
-  if (meta.details) { if (isEmptyDetails(meta.details)) delete next["details"]; else next["details"] = meta.details; }
+  if (meta.details) {
+    if (isEmptyDetails(meta.details)) delete next["details"];
+    else next["details"] = meta.details;
+  }
   return next;
 }
-

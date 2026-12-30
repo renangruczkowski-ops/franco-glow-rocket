@@ -27,7 +27,15 @@ export function useViewAsUserId(): string | null {
 }
 
 /** Páginas que mostram os dados do próprio cliente no modo visualização. */
-export const VIEW_MODE_PATHS = ["/dashboard", "/dashboard/pedidos", "/dashboard/carteira", "/dashboard/favoritos", "/dashboard/suporte", "/dashboard/beneficios", "/dashboard/perfil"];
+export const VIEW_MODE_PATHS = [
+  "/dashboard",
+  "/dashboard/pedidos",
+  "/dashboard/carteira",
+  "/dashboard/favoritos",
+  "/dashboard/suporte",
+  "/dashboard/beneficios",
+  "/dashboard/perfil",
+];
 export function viewModeSupports(pathname: string) {
   const p = pathname.replace(/\/+$/, "") || "/";
   return VIEW_MODE_PATHS.includes(p);
@@ -60,13 +68,19 @@ export function installViewModeGuard() {
   window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const method = init?.method ?? (input instanceof Request ? input.method : "GET");
-    if (!viewModeAllowsRequest(url, method)) return Promise.reject(new Error("Modo visualização: somente leitura."));
+    if (!viewModeAllowsRequest(url, method))
+      return Promise.reject(new Error("Modo visualização: somente leitura."));
     const target = new URL(url, window.location.href);
     const id = readViewAsUserId();
     if (id && target.origin === window.location.origin) {
-      const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+      const headers = new Headers(
+        init?.headers ?? (input instanceof Request ? input.headers : undefined),
+      );
       headers.set(VIEW_HEADER, id);
-      headers.set("x-franco-view-surface", isViewStorePath(window.location.pathname) ? "store" : "panel");
+      headers.set(
+        "x-franco-view-surface",
+        isViewStorePath(window.location.pathname) ? "store" : "panel",
+      );
       return original(input, { ...init, headers });
     }
     return original(input, init);
@@ -74,20 +88,54 @@ export function installViewModeGuard() {
   const block = (e: Event) => {
     const el = e.target instanceof Element ? e.target : null;
     if (!el) return;
-    if (e.type === "submit" && !isViewStorePath(window.location.pathname)) { e.preventDefault(); e.stopPropagation(); return; }
+    if (e.type === "submit" && !isViewStorePath(window.location.pathname)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const link = el.closest("a");
     if (link instanceof HTMLAnchorElement && !link.closest("[data-view-allow]")) {
       const destination = new URL(link.href, window.location.href);
-      if (destination.origin !== window.location.origin || !(isViewStorePath(destination.pathname) || VIEW_MODE_PATHS.includes(destination.pathname))) { e.preventDefault(); e.stopPropagation(); return; }
+      if (
+        destination.origin !== window.location.origin ||
+        !(isViewStorePath(destination.pathname) || VIEW_MODE_PATHS.includes(destination.pathname))
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       link.removeAttribute("target");
       destination.searchParams.set("francoView", readViewAsUserId() ?? "");
       link.href = destination.href;
     }
-    const control = el.closest("button, [role='button'], input, textarea, select, [role='switch'], [role='checkbox'], [role='menuitem']");
-    if (control && !control.closest("[data-view-allow]") && !isViewStorePath(window.location.pathname)) { e.preventDefault(); e.stopPropagation(); }
+    const control = el.closest(
+      "button, [role='button'], input, textarea, select, [role='switch'], [role='checkbox'], [role='menuitem']",
+    );
+    if (
+      control &&
+      !control.closest("[data-view-allow]") &&
+      !isViewStorePath(window.location.pathname)
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   };
   document.addEventListener("click", block, true);
   document.addEventListener("submit", block, true);
-  document.addEventListener("keydown", (e) => { if (!isViewStorePath(window.location.pathname) && e.key === "Enter" && e.target instanceof HTMLElement && e.target.closest("input, textarea, form")) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (
+        !isViewStorePath(window.location.pathname) &&
+        e.key === "Enter" &&
+        e.target instanceof HTMLElement &&
+        e.target.closest("input, textarea, form")
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
   document.documentElement.dataset["viewMode"] = "true";
 }

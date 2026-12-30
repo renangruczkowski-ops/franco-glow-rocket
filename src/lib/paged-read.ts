@@ -2,7 +2,11 @@
 export const READ_PAGE = 1000;
 export const LEDGER_PAGE = 200;
 
-export async function readAllPages<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, failMessage: string, maxRows = 1_000_000): Promise<T[]> {
+export async function readAllPages<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  failMessage: string,
+  maxRows = 1_000_000,
+): Promise<T[]> {
   const all: T[] = [];
   for (let from = 0; from < maxRows; from += READ_PAGE) {
     const { data, error } = await fetchPage(from, from + READ_PAGE - 1);

@@ -5,7 +5,10 @@ import { hasProductPricePreview } from "@/lib/product-price-preview";
 /** Selo avulso "Promoção" para colocar na mesma fileira de outros rótulos do card. Só visual. */
 export function ProductOfferBadge({ className = "" }: { className?: string }) {
   return (
-    <span className={`promo-flash inline-flex shrink-0 items-center rounded-md border border-warning/60 bg-warning px-2.5 py-1 font-display text-[11px] font-extrabold uppercase text-background ${className}`} data-preview-offer>
+    <span
+      className={`promo-flash inline-flex shrink-0 items-center rounded-md border border-warning/60 bg-warning px-2.5 py-1 font-display text-[11px] font-extrabold uppercase text-background ${className}`}
+      data-preview-offer
+    >
       <span className="relative z-10">Promoção</span>
     </span>
   );
@@ -15,7 +18,13 @@ export function ProductOfferBadge({ className = "" }: { className?: string }) {
  * Rótulo de promoção no canto superior do card ou do painel de compra.
  * Só visual: nunca altera preço, carrinho, checkout ou banco de dados.
  */
-export function ProductOfferFlag({ product, className = "" }: { product: Product; className?: string }) {
+export function ProductOfferFlag({
+  product,
+  className = "",
+}: {
+  product: Product;
+  className?: string;
+}) {
   if (!hasProductPricePreview(product)) return null;
   return (
     <div className={`flex items-center justify-end ${className}`} data-preview-offer={product.id}>
@@ -24,7 +33,8 @@ export function ProductOfferFlag({ product, className = "" }: { product: Product
   );
 }
 
-export const isFlashOffer = (product: Pick<Product, "tag">) => /oferta\s+rel[aâ]mpago/i.test(product.tag ?? "");
+export const isFlashOffer = (product: Pick<Product, "tag">) =>
+  /oferta\s+rel[aâ]mpago/i.test(product.tag ?? "");
 
 /** Etiqueta verde sobreposta, saindo do topo do card, para produtos marcados "Oferta Relâmpago". Animada (brilho, pulso e raio piscando); parada com movimento reduzido. Só visual. */
 export function FlashOfferTag({ product }: { product: Product }) {

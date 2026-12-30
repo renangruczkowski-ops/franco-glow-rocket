@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { buyAndStoreInstagram, ensureInstagramUnits, recoverPendingPurchases } from "./clonezin.server";
+import {
+  buyAndStoreInstagram,
+  ensureInstagramUnits,
+  recoverPendingPurchases,
+} from "./clonezin.server";
 
 type Row = Record<string, unknown>;
 
@@ -15,25 +19,60 @@ function fakeDb(opts: { failImports?: number; failRecords?: number } = {}) {
     let payload: Row = {};
     let head = false;
     const chain: Record<string, unknown> = {
-      select(_c?: string, o?: { head?: boolean }) { head = Boolean(o?.head); return chain; },
-      eq(k: string, v: unknown) { filters.push(r => r[k] === v); return chain; },
-      in(k: string, v: unknown[]) { filters.push(r => v.includes(r[k])); return chain; },
-      order() { return chain; }, limit() { return chain; },
-      update(p: Row) { op = "update"; payload = p; return chain; },
-      upsert(p: Row) { op = "upsert"; payload = p; return chain; },
-      single() { return run(true); },
-      then(res: (v: unknown) => unknown, rej: (e: unknown) => unknown) { return run(false).then(res, rej); },
+      select(_c?: string, o?: { head?: boolean }) {
+        head = Boolean(o?.head);
+        return chain;
+      },
+      eq(k: string, v: unknown) {
+        filters.push((r) => r[k] === v);
+        return chain;
+      },
+      in(k: string, v: unknown[]) {
+        filters.push((r) => v.includes(r[k]));
+        return chain;
+      },
+      order() {
+        return chain;
+      },
+      limit() {
+        return chain;
+      },
+      update(p: Row) {
+        op = "update";
+        payload = p;
+        return chain;
+      },
+      upsert(p: Row) {
+        op = "upsert";
+        payload = p;
+        return chain;
+      },
+      single() {
+        return run(true);
+      },
+      then(res: (v: unknown) => unknown, rej: (e: unknown) => unknown) {
+        return run(false).then(res, rej);
+      },
     };
     async function run(single: boolean) {
       const rows = tables[name] ?? [];
       if (op === "upsert") {
-        if (failRecords > 0) { failRecords--; return { data: null, error: { message: "db fora" } }; }
-        let r = rows.find(x => x["transaction_id"] === payload["transaction_id"]);
-        if (!r) { r = { id: crypto.randomUUID(), status: "bought", attempts: 0, ...payload }; rows.push(r); }
+        if (failRecords > 0) {
+          failRecords--;
+          return { data: null, error: { message: "db fora" } };
+        }
+        let r = rows.find((x) => x["transaction_id"] === payload["transaction_id"]);
+        if (!r) {
+          r = { id: crypto.randomUUID(), status: "bought", attempts: 0, ...payload };
+          rows.push(r);
+        }
         return { data: r, error: null };
       }
-      const hit = rows.filter(r => filters.every(f => f(r)));
-      if (op === "update") { hit.forEach(r => Object.assign(r, payload)); return { data: null, error: null }; }
+      const hit = rows.filter((r) => filters.every((f) => f(r)));
+      if (op === "update") {
+        hit.forEach((r) => Object.assign(r, payload));
+        return { data: null, error: null };
+      }
       if (head) return { count: hit.length, error: null };
       return { data: single ? hit[0] : hit, error: null };
     }
@@ -41,20 +80,30 @@ function fakeDb(opts: { failImports?: number; failRecords?: number } = {}) {
   }
   async function rpc(_fn: string, args: { p_units: Array<{ value: string; fp: string }> }) {
     rpcCalls.push(args);
-    if (failImports > 0) { failImports--; return { data: null, error: { message: "estoque fora" } }; }
-    for (const u of args.p_units) tables["inventory_items"]!.push({ product_id: 278, status: "available", fingerprint: u.fp });
+    if (failImports > 0) {
+      failImports--;
+      return { data: null, error: { message: "estoque fora" } };
+    }
+    for (const u of args.p_units)
+      tables["inventory_items"]!.push({ product_id: 278, status: "available", fingerprint: u.fp });
     return { data: { id: crypto.randomUUID(), imported: args.p_units.length }, error: null };
   }
   return { db: { from, rpc } as never, tables, rpcCalls };
 }
 
-const supplierReply = (n: number, tx = "TX1") => ({ status: "success", trans_id: tx, data: Array.from({ length: n }, (_, i) => `id${i}|senha${i}|2fa${i}|cookie${i}`) });
+const supplierReply = (n: number, tx = "TX1") => ({
+  status: "success",
+  trans_id: tx,
+  data: Array.from({ length: n }, (_, i) => `id${i}|senha${i}|2fa${i}|cookie${i}`),
+});
 
 describe("recuperação da compra no fornecedor (sem gastar saldo)", () => {
   it("guarda a compra quando o estoque falha e recupera sem comprar de novo", async () => {
     const { db, tables } = fakeDb({ failImports: 1 });
     const buy = vi.fn(async (n: number) => supplierReply(n));
-    await expect(buyAndStoreInstagram(db, 2, "u1", { buy })).rejects.toThrow(/sem comprar outra vez/);
+    await expect(buyAndStoreInstagram(db, 2, "u1", { buy })).rejects.toThrow(
+      /sem comprar outra vez/,
+    );
     expect(tables["clonezin_purchases"]![0]!["status"]).toBe("bought");
     expect(tables["inventory_items"]).toHaveLength(0);
     const r = await recoverPendingPurchases(db);
@@ -76,7 +125,7 @@ describe("recuperação da compra no fornecedor (sem gastar saldo)", () => {
 
   it("reimportar não duplica unidades já no estoque", async () => {
     const { db, tables } = fakeDb();
-    await buyAndStoreInstagram(db, 2, "u1", { buy: async n => supplierReply(n) });
+    await buyAndStoreInstagram(db, 2, "u1", { buy: async (n) => supplierReply(n) });
     tables["clonezin_purchases"]![0]!["status"] = "bought"; // simula falha ao marcar como importada
     const r = await recoverPendingPurchases(db);
     expect(r.recovered).toBe(0);
@@ -101,13 +150,17 @@ describe("recuperação da compra no fornecedor (sem gastar saldo)", () => {
 
   it("falha passageira ao guardar é repetida antes de desistir", async () => {
     const { db, tables } = fakeDb({ failRecords: 2 });
-    await buyAndStoreInstagram(db, 1, "u1", { buy: async n => supplierReply(n) });
+    await buyAndStoreInstagram(db, 1, "u1", { buy: async (n) => supplierReply(n) });
     expect(tables["inventory_items"]).toHaveLength(1);
   });
 
   it("recusa do fornecedor não grava nada", async () => {
     const { db, tables } = fakeDb();
-    await expect(buyAndStoreInstagram(db, 1, "u1", { buy: async () => ({ status: "error", msg: "sem saldo" }) })).rejects.toThrow(/sem saldo/);
+    await expect(
+      buyAndStoreInstagram(db, 1, "u1", {
+        buy: async () => ({ status: "error", msg: "sem saldo" }),
+      }),
+    ).rejects.toThrow(/sem saldo/);
     expect(tables["clonezin_purchases"]).toHaveLength(0);
   });
 });

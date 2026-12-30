@@ -9,7 +9,12 @@ import { useStorefront } from "@/lib/storefront";
  * Sem curadoria salva, mostramos destaques da loja — nunca números de vendas inventados.
  * Produtos inativos/arquivados não vêm do catálogo público, então somem da curadoria.
  */
-export function useBestSellers(limit = 8): { items: Product[]; configured: boolean; loading: boolean; failed: boolean } {
+export function useBestSellers(limit = 8): {
+  items: Product[];
+  configured: boolean;
+  loading: boolean;
+  failed: boolean;
+} {
   const settings = useSiteSettings();
   const { data, isPending, isError } = useStorefront();
   const products = data?.products ?? [];

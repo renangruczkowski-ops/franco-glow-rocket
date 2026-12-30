@@ -16,5 +16,9 @@ export function supportLiveOptions(active: boolean) {
 
 export function formatUpdatedAt(timestamp: number) {
   if (!timestamp) return "";
-  return new Date(timestamp).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return new Date(timestamp).toLocaleTimeString("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
 }

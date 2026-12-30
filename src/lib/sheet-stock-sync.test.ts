@@ -12,14 +12,25 @@ describe("numeração do estoque na planilha da dona", () => {
   });
 
   it("quando uma vende, a linha perde o número e as de baixo sobem", () => {
-    const rows = [{ row: 2, available: true }, { row: 3, available: false }, { row: 4, available: true }];
+    const rows = [
+      { row: 2, available: true },
+      { row: 3, available: false },
+      { row: 4, available: true },
+    ];
     const { cells } = numberSheetRows(rows);
-    expect(cells).toEqual([{ row: 2, value: 1 }, { row: 3, value: "" }, { row: 4, value: 2 }]);
+    expect(cells).toEqual([
+      { row: 2, value: 1 },
+      { row: 3, value: "" },
+      { row: 4, value: 2 },
+    ]);
   });
 
   it("linha numerada antes e que saiu da planilha do site fica sem número", () => {
     const { cells } = numberSheetRows([{ row: 2, available: true }], [2, 5]);
-    expect(cells).toEqual([{ row: 2, value: 1 }, { row: 5, value: "" }]);
+    expect(cells).toEqual([
+      { row: 2, value: 1 },
+      { row: 5, value: "" },
+    ]);
   });
 });
 

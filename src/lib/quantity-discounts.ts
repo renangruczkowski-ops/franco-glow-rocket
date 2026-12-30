@@ -31,11 +31,15 @@ export const QUANTITY_TIERS: Record<number, QuantityTier[]> = {
 };
 
 /** Produtos que podem ser vendidos sob encomenda (entrega manual no atendimento). */
-export const MADE_TO_ORDER_PRODUCT_IDS = new Set<number>([216, 222, 275, 276, 277, 280, 281, 284, 285]);
+export const MADE_TO_ORDER_PRODUCT_IDS = new Set<number>([
+  216, 222, 275, 276, 277, 280, 281, 284, 285,
+]);
 
 // Produtos sob encomenda sem o rótulo "Sob encomenda" na vitrine (dono tem estoque
 // próprio; retirada continua pelo WhatsApp e a compra segue liberada).
-export const MTO_HIDE_LABEL_PRODUCT_IDS = new Set<number>([216, 222, 275, 276, 277, 280, 281, 284, 285]);
+export const MTO_HIDE_LABEL_PRODUCT_IDS = new Set<number>([
+  216, 222, 275, 276, 277, 280, 281, 284, 285,
+]);
 
 /** Licenças, mentorias e pacotes próprios (#280 automação, #281 mentoria, #284 pacote 100 BMS 250, #285 pacote 100 Drop Ads):
  *  vendidos por demanda, sem unidades em estoque — a vitrine nunca mostra contagem inventada para eles. */
@@ -44,14 +48,19 @@ export const ON_DEMAND_PRODUCT_IDS = new Set<number>([280, 281, 284, 285]);
 /** Produtos sem pagamento no site (#286 Disparo Ilimitado, cobrado por mensagem entregue): o cliente pede pelo
  *  WhatsApp do atendimento. Estoque 0 e fora do "sob encomenda" fazem o servidor recusar qualquer checkout. */
 export const WHATSAPP_ORDER_PRODUCT_IDS = new Set<number>([286]);
-export const WHATSAPP_ORDER_NOTE: Record<number, string> = { 286: "por mensagem entregue · mínimo 20 mil" };
+export const WHATSAPP_ORDER_NOTE: Record<number, string> = {
+  286: "por mensagem entregue · mínimo 20 mil",
+};
 
 export function isWhatsappOrder(productId: number): boolean {
   return WHATSAPP_ORDER_PRODUCT_IDS.has(productId);
 }
 
 export function whatsappOrderUrl(base: string, productName: string): string {
-  const text = `Olá! Quero fazer um pedido de ${productName.replace(/[^\p{L}\p{N} .,:$/-]/gu, "").replace(/\s+/g, " ").trim()}.`;
+  const text = `Olá! Quero fazer um pedido de ${productName
+    .replace(/[^\p{L}\p{N} .,:$/-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()}.`;
   return `${base}${base.includes("?") ? "&" : "?"}text=${encodeURIComponent(text)}`;
 }
 
@@ -79,7 +88,11 @@ export function tiersFor(productId: number): QuantityTier[] {
 }
 
 /** Preço por unidade com a melhor faixa atingida; sem faixa, mantém o preço base. */
-export function quantityUnitPriceCents(productId: number, quantity: number, basePriceCents: number): number {
+export function quantityUnitPriceCents(
+  productId: number,
+  quantity: number,
+  basePriceCents: number,
+): number {
   const tiers = QUANTITY_TIERS[productId];
   if (!tiers || quantity < 1) return basePriceCents;
   let unit = basePriceCents;
@@ -103,11 +116,18 @@ export function tierDiscountPercent(basePriceCents: number, unitPriceCents: numb
 }
 
 /** Preço por unidade em reais, para telas do navegador (o catálogo usa reais no cliente). */
-export function quantityUnitPriceClient(productId: number, quantity: number, basePriceReais: number): number {
+export function quantityUnitPriceClient(
+  productId: number,
+  quantity: number,
+  basePriceReais: number,
+): number {
   const tier = activeTier(productId, quantity);
   return tier ? tier.unitPriceCents / 100 : basePriceReais;
 }
 
 /** Schema compartilhado dos itens do checkout — quantidade agora vai até 1000. */
-export const checkoutItemSchema = z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive().max(1000) });
+export const checkoutItemSchema = z.object({
+  productId: z.number().int().positive(),
+  quantity: z.number().int().positive().max(1000),
+});
 export const checkoutItemsSchema = z.array(checkoutItemSchema).min(1).max(50);

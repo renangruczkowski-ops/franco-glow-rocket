@@ -21,17 +21,26 @@ const SYSTEM = [
 export const diagnoseProxyIssue = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
-    z.object({ subscriptionId: z.string().uuid(), message: z.string().trim().min(5).max(1500) }).strict().parse(d),
+    z
+      .object({ subscriptionId: z.string().uuid(), message: z.string().trim().min(5).max(1500) })
+      .strict()
+      .parse(d),
   )
   .handler(async ({ context, data }) => {
     const { data: sub } = await context.supabase
       .from("proxy_subscriptions")
-      .select("number,plan_snapshot,location,protocol,purpose_code,quantity,operational_quantity,devices,status,cycle_days,cycle_start,cycle_end,is_qa,sync_error,last_sync_at,created_at")
+      .select(
+        "number,plan_snapshot,location,protocol,purpose_code,quantity,operational_quantity,devices,status,cycle_days,cycle_start,cycle_end,is_qa,sync_error,last_sync_at,created_at",
+      )
       .eq("id", data.subscriptionId)
       .maybeSingle();
     if (!sub) throw new Error("Proxy não encontrada na sua conta.");
 
-    const snap = (sub.plan_snapshot ?? {}) as { public_name?: string; product_kind?: string; config?: Record<string, unknown> };
+    const snap = (sub.plan_snapshot ?? {}) as {
+      public_name?: string;
+      product_kind?: string;
+      config?: Record<string, unknown>;
+    };
     const context_lines = [
       `Pedido: ${sub.number}`,
       `Produto: ${snap.public_name ?? "-"} (${snap.product_kind ?? "-"})`,
@@ -45,7 +54,9 @@ export const diagnoseProxyIssue = createServerFn({ method: "POST" })
       `Pedido de teste (QA): ${sub.is_qa ? "sim" : "não"}`,
       `Última sincronização com fornecedor: ${sub.last_sync_at ?? "nunca"}${sub.sync_error ? " (com falha)" : ""}`,
       snap.config ? `Configuração: ${JSON.stringify(snap.config)}` : "",
-    ].filter(Boolean).join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) throw new Error("Diagnóstico indisponível: serviço de IA não configurado.");
@@ -54,7 +65,11 @@ export const diagnoseProxyIssue = createServerFn({ method: "POST" })
     try {
       response = await fetch(GATEWAY, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}`, "X-Lovable-AIG-SDK": "fetch" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+          "X-Lovable-AIG-SDK": "fetch",
+        },
         body: JSON.stringify({
           model: MODEL,
           stream: true,
@@ -63,19 +78,31 @@ export const diagnoseProxyIssue = createServerFn({ method: "POST" })
           include: ["reasoning.encrypted_content"],
           input: [
             { role: "system", content: SYSTEM },
-            { role: "user", content: `Mensagem de erro relatada pelo cliente:\n${data.message}\n\nDados técnicos do pedido:\n${context_lines}` },
+            {
+              role: "user",
+              content: `Mensagem de erro relatada pelo cliente:\n${data.message}\n\nDados técnicos do pedido:\n${context_lines}`,
+            },
           ],
         }),
       });
     } catch {
-      throw new Error("Não foi possível falar com o serviço de diagnóstico agora. Tente novamente em instantes.");
+      throw new Error(
+        "Não foi possível falar com o serviço de diagnóstico agora. Tente novamente em instantes.",
+      );
     }
 
     if (!response.ok || !response.body) {
-      if (response.status === 429) throw new Error("Muitas análises em sequência. Aguarde um instante e tente de novo.");
-      if (response.status === 402) throw new Error("O diagnóstico automático está temporariamente indisponível por falta de créditos de IA.");
-      if (response.status === 403) throw new Error("O diagnóstico automático não está liberado para esta conta no momento.");
-      throw new Error("O diagnóstico automático falhou. Tente novamente mais tarde ou abra um chamado no suporte.");
+      if (response.status === 429)
+        throw new Error("Muitas análises em sequência. Aguarde um instante e tente de novo.");
+      if (response.status === 402)
+        throw new Error(
+          "O diagnóstico automático está temporariamente indisponível por falta de créditos de IA.",
+        );
+      if (response.status === 403)
+        throw new Error("O diagnóstico automático não está liberado para esta conta no momento.");
+      throw new Error(
+        "O diagnóstico automático falhou. Tente novamente mais tarde ou abra um chamado no suporte.",
+      );
     }
 
     const reader = response.body.getReader();
@@ -95,7 +122,8 @@ export const diagnoseProxyIssue = createServerFn({ method: "POST" })
           if (!payload || payload === "[DONE]") continue;
           try {
             const evt = JSON.parse(payload) as { type?: string; delta?: string };
-            if (evt.type === "response.output_text.delta" && typeof evt.delta === "string") text += evt.delta;
+            if (evt.type === "response.output_text.delta" && typeof evt.delta === "string")
+              text += evt.delta;
           } catch {
             /* frame parcial ou evento sem JSON: ignorar */
           }
@@ -103,6 +131,7 @@ export const diagnoseProxyIssue = createServerFn({ method: "POST" })
       }
     }
 
-    if (!text.trim()) throw new Error("O diagnóstico não retornou uma resposta. Abra um chamado no suporte.");
+    if (!text.trim())
+      throw new Error("O diagnóstico não retornou uma resposta. Abra um chamado no suporte.");
     return { analysis: text.trim(), subscription: sub.number };
   });

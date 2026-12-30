@@ -14,8 +14,11 @@ export function productsNeedingReservation(
   availableUnitsByProduct: Map<number, number>,
 ): Set<number> {
   const wanted = new Map<number, number>();
-  for (const l of lines) if (digitalProductIds.has(l.product_id)) wanted.set(l.product_id, (wanted.get(l.product_id) ?? 0) + l.quantity);
+  for (const l of lines)
+    if (digitalProductIds.has(l.product_id))
+      wanted.set(l.product_id, (wanted.get(l.product_id) ?? 0) + l.quantity);
   const needed = new Set<number>();
-  for (const [id, quantity] of wanted) if (!isMadeToOrder(id) || (availableUnitsByProduct.get(id) ?? 0) >= quantity) needed.add(id);
+  for (const [id, quantity] of wanted)
+    if (!isMadeToOrder(id) || (availableUnitsByProduct.get(id) ?? 0) >= quantity) needed.add(id);
   return needed;
 }

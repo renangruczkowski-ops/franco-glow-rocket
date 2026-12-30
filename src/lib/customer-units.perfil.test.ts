@@ -30,7 +30,7 @@ const LINHA = [
   "SenhaFicticia!",
   "PerfilFicticio123",
   "CODIGO2FA-FICTICIO",
-  "[{\"name\":\"c_user\",\"value\":\"123\"}]",
+  '[{"name":"c_user","value":"123"}]',
   "https://acesso-ficticio.example/",
   "PERFIL NORMAL",
   "0",
@@ -42,16 +42,41 @@ describe("Formato Perfil v2 (11 colunas)", () => {
   it("separa a linha nas 11 colunas confirmadas, na ordem do dono", () => {
     const fields = unitFields(LINHA, perfilV2);
     expect(fields?.map((f) => f.label)).toEqual([
-      "ID", "E-mail", "Senha do e-mail", "Senha do perfil", "Código 2FA", "Cookies",
-      "Acesso ao e-mail", "ESTILO PERFIL", "N PAG", "E BM", "SETADOS",
+      "ID",
+      "E-mail",
+      "Senha do e-mail",
+      "Senha do perfil",
+      "Código 2FA",
+      "Cookies",
+      "Acesso ao e-mail",
+      "ESTILO PERFIL",
+      "N PAG",
+      "E BM",
+      "SETADOS",
     ]);
   });
 
   it("mostra só ID e E-mail sem revelar; todo o resto fica protegido", () => {
     const fields = unitFields(LINHA, perfilV2);
-    expect(fields?.find((f) => f.label === "ID")).toMatchObject({ secret: false, value: "123456789012345" });
-    expect(fields?.find((f) => f.label === "E-mail")).toMatchObject({ secret: false, value: "cliente@teste.com" });
-    for (const label of ["Senha do e-mail", "Senha do perfil", "Código 2FA", "Cookies", "Acesso ao e-mail", "ESTILO PERFIL", "N PAG", "E BM", "SETADOS"]) {
+    expect(fields?.find((f) => f.label === "ID")).toMatchObject({
+      secret: false,
+      value: "123456789012345",
+    });
+    expect(fields?.find((f) => f.label === "E-mail")).toMatchObject({
+      secret: false,
+      value: "cliente@teste.com",
+    });
+    for (const label of [
+      "Senha do e-mail",
+      "Senha do perfil",
+      "Código 2FA",
+      "Cookies",
+      "Acesso ao e-mail",
+      "ESTILO PERFIL",
+      "N PAG",
+      "E BM",
+      "SETADOS",
+    ]) {
       expect(fields?.find((f) => f.label === label)?.secret).toBe(true);
     }
   });
@@ -70,7 +95,16 @@ describe("Formato Perfil v2 (11 colunas)", () => {
   });
 
   it("o formato v1 de 7 campos não separa a linha de 11 posições (comportamento antigo mantido seguro)", () => {
-    const v1 = perfilV2 && parseFormat({ separator: perfilV2.separator, confirmed: true, unit_type: perfilV2.unitType ?? null, unit_separator: perfilV2.unitSeparator ?? null, version: perfilV2.version ?? null, fields: perfilV2.fields.slice(0, 7) });
+    const v1 =
+      perfilV2 &&
+      parseFormat({
+        separator: perfilV2.separator,
+        confirmed: true,
+        unit_type: perfilV2.unitType ?? null,
+        unit_separator: perfilV2.unitSeparator ?? null,
+        version: perfilV2.version ?? null,
+        fields: perfilV2.fields.slice(0, 7),
+      });
     expect(unitFields(LINHA, v1)).toBeNull();
   });
 });

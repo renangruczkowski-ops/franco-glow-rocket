@@ -7,10 +7,14 @@ export const REPLACEMENT_STAGE_LABEL: Record<ReplacementStage, string> = {
   done: "Concluída",
 };
 
-const REQUEST_RE = /(troca|trocar|reposi|repor|expir|caiu|ca[ií]da|link|erro|acesso|bloquead|restrit|n[ãa]o\s+(funciona|abre|recebi|chegou|entra))/i;
+const REQUEST_RE =
+  /(troca|trocar|reposi|repor|expir|caiu|ca[ií]da|link|erro|acesso|bloquead|restrit|n[ãa]o\s+(funciona|abre|recebi|chegou|entra))/i;
 
 /** Chamado do suporte que pede troca/reposição: categoria Entrega ou assunto sobre troca, link, erro ou acesso. */
-export function isReplacementRequest(t: { subject: string | null; category: string | null }): boolean {
+export function isReplacementRequest(t: {
+  subject: string | null;
+  category: string | null;
+}): boolean {
   return /entrega/i.test(t.category ?? "") || REQUEST_RE.test(t.subject ?? "");
 }
 
@@ -26,6 +30,10 @@ export function ticketStage(status: string): ReplacementStage | null {
 export function stageDateTime(iso: string): string {
   const d = new Date(iso);
   const date = d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-  const time = d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   return `${date} às ${time}`;
 }

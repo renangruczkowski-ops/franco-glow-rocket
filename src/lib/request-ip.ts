@@ -5,7 +5,12 @@ import { getRequest } from "@tanstack/react-start/server";
 export function isValidIp(v: string): boolean {
   if (/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(v)) return true;
   if (!/^[0-9a-f:.]+$/i.test(v) || !v.includes(":") || v.length > 45) return false;
-  try { new URL(`http://[${v}]/`); return true; } catch { return false; }
+  try {
+    new URL(`http://[${v}]/`);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Só aceita o cabeçalho quando a borda da hospedagem garante a origem; senão "IP indisponível". */
@@ -24,5 +29,7 @@ export const requestIp = createServerOnlyFn(async (): Promise<string | null> => 
     const req = getRequest() as (Request & { cf?: unknown }) | undefined;
     const viaEdge = !!req && typeof req.cf === "object" && req.cf !== null;
     return trustedIp(req?.headers.get("cf-connecting-ip") ?? null, viaEdge);
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 });

@@ -21,7 +21,7 @@ export function selectDailyOffers(items: BmStockItem[]): BmStockItem[] {
 }
 
 export function offersFirst(items: BmStockItem[]): BmStockItem[] {
-  return [...items.filter(isDailyOffer), ...items.filter(item => !isDailyOffer(item))];
+  return [...items.filter(isDailyOffer), ...items.filter((item) => !isDailyOffer(item))];
 }
 
 /** BMs já no desconto máximo: cupom não se aplica (pedido do dono, 28/10). */
@@ -30,6 +30,9 @@ export const NO_COUPON_BM_IDS: readonly string[] = ["a0625343-704d-40c8-85ef-8c6
 export const PINNED_BM_IDS: readonly string[] = ["a0625343-704d-40c8-85ef-8c6d56edffb9"];
 export const couponAllowed = (id: string) => !NO_COUPON_BM_IDS.includes(id);
 export function pinFirst<T extends { id: string }>(items: T[]): T[] {
-  const rank = (i: T) => { const k = PINNED_BM_IDS.indexOf(i.id); return k < 0 ? Infinity : k; };
+  const rank = (i: T) => {
+    const k = PINNED_BM_IDS.indexOf(i.id);
+    return k < 0 ? Infinity : k;
+  };
   return [...items].sort((a, b) => rank(a) - rank(b));
 }

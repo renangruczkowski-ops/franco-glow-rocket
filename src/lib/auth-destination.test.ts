@@ -6,9 +6,14 @@ describe("authenticated return destination", () => {
     expect(resolveAuthDestination("/bms-com-gastos")).toBe("/bms-com-gastos");
   });
   it("preserves a BM detail destination", () => {
-    expect(resolveAuthDestination("/bms-com-gastos/bm-ficticia")).toBe("/bms-com-gastos/bm-ficticia");
+    expect(resolveAuthDestination("/bms-com-gastos/bm-ficticia")).toBe(
+      "/bms-com-gastos/bm-ficticia",
+    );
   });
-  it.each(["//external.invalid", "/admin-falso", "/proxy-falso", "/admin\\external", null])("rejects unsafe or unsupported destination %s", path => {
-    expect(resolveAuthDestination(path)).toBe("/dashboard");
-  });
+  it.each(["//external.invalid", "/admin-falso", "/proxy-falso", "/admin\\external", null])(
+    "rejects unsafe or unsupported destination %s",
+    (path) => {
+      expect(resolveAuthDestination(path)).toBe("/dashboard");
+    },
+  );
 });

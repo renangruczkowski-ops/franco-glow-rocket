@@ -72,12 +72,22 @@ export function usePartner(slug: string): PartnerContent {
     queryKey: ["public-partner", slug],
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      const { data: row } = await supabase.from("partners").select("*").eq("slug", slug).maybeSingle();
+      const { data: row } = await supabase
+        .from("partners")
+        .select("*")
+        .eq("slug", slug)
+        .maybeSingle();
       return row;
     },
   });
   const base = multiloginPartner;
-  if (!data) return { ...base, benefits: [...base.benefits], tutorialVideos: [...base.tutorialVideos], faq: base.faq.map((item) => ({ ...item })) };
+  if (!data)
+    return {
+      ...base,
+      benefits: [...base.benefits],
+      tutorialVideos: [...base.tutorialVideos],
+      faq: base.faq.map((item) => ({ ...item })),
+    };
   return {
     active: data.status === "active",
     name: data.name || base.name,
@@ -89,6 +99,9 @@ export function usePartner(slug: string): PartnerContent {
     bannerUrl: data.banner_url ?? "",
     benefits: asArray<string>(data.benefits, [...base.benefits]),
     tutorialVideos: asArray<{ title: string; url: string }>(data.tutorial_videos, []),
-    faq: asArray<{ question: string; answer: string }>(data.faq, base.faq.map((item) => ({ ...item }))),
+    faq: asArray<{ question: string; answer: string }>(
+      data.faq,
+      base.faq.map((item) => ({ ...item })),
+    ),
   };
 }

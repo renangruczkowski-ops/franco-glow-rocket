@@ -1,16 +1,30 @@
 // O React Query só roda intervalos no navegador; simula um "window" mínimo antes de carregar.
-vi.hoisted(() => { (globalThis as { window?: unknown }).window ??= globalThis; });
+vi.hoisted(() => {
+  (globalThis as { window?: unknown }).window ??= globalThis;
+});
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryObserver, focusManager } from "@tanstack/react-query";
 import { SUPPORT_POLL_MS, supportLiveOptions } from "./support-live";
 
 describe("atualização automática do suporte", () => {
   let client: QueryClient;
-  beforeEach(() => { vi.useFakeTimers(); focusManager.setFocused(true); client = new QueryClient(); });
-  afterEach(() => { client.clear(); focusManager.setFocused(undefined); vi.useRealTimers(); });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    focusManager.setFocused(true);
+    client = new QueryClient();
+  });
+  afterEach(() => {
+    client.clear();
+    focusManager.setFocused(undefined);
+    vi.useRealTimers();
+  });
 
   function observe(active: boolean, fn: () => Promise<number>) {
-    const observer = new QueryObserver(client, { queryKey: ["thread", active], queryFn: fn, ...supportLiveOptions(active) });
+    const observer = new QueryObserver(client, {
+      queryKey: ["thread", active],
+      queryFn: fn,
+      ...supportLiveOptions(active),
+    });
     return observer.subscribe(() => {});
   }
 
@@ -54,9 +68,16 @@ describe("aba escondida", () => {
     const client = new QueryClient();
     focusManager.setFocused(false);
     const fn = vi.fn(async () => 1);
-    const stop = new QueryObserver(client, { queryKey: ["hidden"], queryFn: fn, ...supportLiveOptions(true) }).subscribe(() => {});
+    const stop = new QueryObserver(client, {
+      queryKey: ["hidden"],
+      queryFn: fn,
+      ...supportLiveOptions(true),
+    }).subscribe(() => {});
     await vi.advanceTimersByTimeAsync(SUPPORT_POLL_MS * 3);
     expect(fn).toHaveBeenCalledTimes(1);
-    stop(); client.clear(); focusManager.setFocused(undefined); vi.useRealTimers();
+    stop();
+    client.clear();
+    focusManager.setFocused(undefined);
+    vi.useRealTimers();
   });
 });

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { groupLinkAlerts, linkAgeDays, linkAgeLevel, linkExpiryDay, parseSheetDate, shouldSendDailyAlert, soldSheetText } from "./invite-link-age";
+import {
+  groupLinkAlerts,
+  linkAgeDays,
+  linkAgeLevel,
+  linkExpiryDay,
+  parseSheetDate,
+  shouldSendDailyAlert,
+  soldSheetText,
+} from "./invite-link-age";
 
 describe("validade dos links de convite", () => {
   it("avisa a partir do dia 25 e marca vencido no dia 30", () => {
@@ -25,13 +33,19 @@ describe("validade dos links de convite", () => {
   });
 
   it("agrupa só as BMS que já precisam de aviso", () => {
-    const g = groupLinkAlerts([
-      { productId: 216, productName: "Drop Ads", generatedOn: "2026-11-23" },
-      { productId: 216, productName: "Drop Ads", generatedOn: "2026-11-23" },
-      { productId: 216, productName: "Drop Ads", generatedOn: "2026-11-01" },
-      { productId: 216, productName: "Drop Ads", generatedOn: "2026-12-10" },
-    ], "2026-12-18");
-    expect(g.map((x) => [x.level, x.count])).toEqual([["expired", 1], ["warn", 2]]);
+    const g = groupLinkAlerts(
+      [
+        { productId: 216, productName: "Drop Ads", generatedOn: "2026-11-23" },
+        { productId: 216, productName: "Drop Ads", generatedOn: "2026-11-23" },
+        { productId: 216, productName: "Drop Ads", generatedOn: "2026-11-01" },
+        { productId: 216, productName: "Drop Ads", generatedOn: "2026-12-10" },
+      ],
+      "2026-12-18",
+    );
+    expect(g.map((x) => [x.level, x.count])).toEqual([
+      ["expired", 1],
+      ["warn", 2],
+    ]);
   });
 
   it("manda o aviso uma vez por dia, a partir das 9h de São Paulo", () => {
@@ -41,6 +55,8 @@ describe("validade dos links de convite", () => {
   });
 
   it("escreve Vendido com pedido e horário de Brasília", () => {
-    expect(soldSheetText(163, "2026-11-24T13:30:00Z")).toBe("🔴 Vendido · pedido #163 · 24/11 às 10:30");
+    expect(soldSheetText(163, "2026-11-24T13:30:00Z")).toBe(
+      "🔴 Vendido · pedido #163 · 24/11 às 10:30",
+    );
   });
 });

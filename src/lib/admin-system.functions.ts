@@ -9,14 +9,35 @@ export const getSystemHealth = createServerFn({ method: "GET" })
     const db = await admin(context, "security:read");
     const since = new Date(Date.now() - 24 * 3600000).toISOString();
 
-    const [integrations, failedLogs, failedWebhooks, lowStock, stuckOrders, settings] = await Promise.all([
-      db.from("api_integrations").select("provider,display_name,status,environment,last_error,last_checked_at").order("display_name"),
-      db.from("integration_logs").select("id", { count: "exact", head: true }).neq("outcome", "success").gte("created_at", since),
-      db.from("payment_webhook_events").select("id", { count: "exact", head: true }).eq("status", "failed"),
-      db.from("inventory_items").select("id", { count: "exact", head: true }).eq("status", "available"),
-      db.from("orders").select("id", { count: "exact", head: true }).eq("status", "awaiting_delivery"),
-      db.from("site_settings").select("key,value,label,group_name").eq("group_name", "sistema").order("key"),
-    ]);
+    const [integrations, failedLogs, failedWebhooks, lowStock, stuckOrders, settings] =
+      await Promise.all([
+        db
+          .from("api_integrations")
+          .select("provider,display_name,status,environment,last_error,last_checked_at")
+          .order("display_name"),
+        db
+          .from("integration_logs")
+          .select("id", { count: "exact", head: true })
+          .neq("outcome", "success")
+          .gte("created_at", since),
+        db
+          .from("payment_webhook_events")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "failed"),
+        db
+          .from("inventory_items")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "available"),
+        db
+          .from("orders")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "awaiting_delivery"),
+        db
+          .from("site_settings")
+          .select("key,value,label,group_name")
+          .eq("group_name", "sistema")
+          .order("key"),
+      ]);
 
     return {
       integrations: integrations.data ?? [],

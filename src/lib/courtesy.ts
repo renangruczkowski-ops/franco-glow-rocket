@@ -12,5 +12,8 @@ export function courtesyOf(snapshot: unknown): CourtesyInfo | null {
   if (s["courtesy"] !== true) return null;
   const raw = typeof s["reason"] === "string" ? s["reason"].trim() : "";
   const n = Number(s["courtesy_for_order"]);
-  return { reason: raw || COURTESY_DEFAULT_REASON, forOrder: Number.isInteger(n) && n > 0 ? n : null };
+  return {
+    reason: raw || COURTESY_DEFAULT_REASON,
+    forOrder: Number.isInteger(n) && n > 0 ? n : null,
+  };
 }

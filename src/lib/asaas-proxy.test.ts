@@ -14,9 +14,17 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: {
     from: () => {
       const b: Record<string, unknown> = {
-        select: () => b, eq: () => b, is: () => b, like: () => b, lt: () => b, limit: () => b,
+        select: () => b,
+        eq: () => b,
+        is: () => b,
+        like: () => b,
+        lt: () => b,
+        limit: () => b,
         maybeSingle: async () => ({ data: state.fulfillment }),
-        update: (values: Record<string, unknown>) => { state.updates.push(values); return b; },
+        update: (values: Record<string, unknown>) => {
+          state.updates.push(values);
+          return b;
+        },
         then: (resolve: (v: unknown) => void) => resolve({ data: [], error: null }),
       };
       return b;
@@ -26,7 +34,13 @@ vi.mock("@/integrations/supabase/client.server", () => ({
 }));
 vi.mock("@/lib/asaas-production.server", () => ({
   asaasProd: { getPayment: state.getPayment, deletePayment: state.deletePayment },
-  asaasProductionStatus: () => ({ configured: true, chargesEnabled: true, environmentDeclared: true, productionKey: true, webhookToken: true }),
+  asaasProductionStatus: () => ({
+    configured: true,
+    chargesEnabled: true,
+    environmentDeclared: true,
+    productionKey: true,
+    webhookToken: true,
+  }),
 }));
 vi.mock("@/lib/proxy-checkout.server", () => ({ autoFulfill: state.autoFulfill }));
 
@@ -34,10 +48,21 @@ import { applyAsaasProxyPix, proxyAsaasReference } from "./asaas-proxy.server";
 
 const start = Date.parse("2026-10-20T22:40:00Z");
 const SUB = "7f329137-d39e-48d2-976a-fe8537c0159a";
-const paidPayment = { id: "pay_ficticio_1", status: "RECEIVED", value: 139, externalReference: `proxy:${SUB}` };
+const paidPayment = {
+  id: "pay_ficticio_1",
+  status: "RECEIVED",
+  value: 139,
+  externalReference: `proxy:${SUB}`,
+};
 
 beforeEach(() => {
-  state.fulfillment = { id: "f1", subscription_id: SUB, state: "awaiting_payment", amount_cents: 13900, created_at: new Date(start).toISOString() };
+  state.fulfillment = {
+    id: "f1",
+    subscription_id: SUB,
+    state: "awaiting_payment",
+    amount_cents: 13900,
+    created_at: new Date(start).toISOString(),
+  };
   state.rpc.mockReset().mockResolvedValue({ data: "confirmed", error: null });
   state.updates = [];
   state.autoFulfill.mockReset().mockResolvedValue("delivered");
@@ -62,7 +87,11 @@ describe("PIX de Proxy via Asaas (isolado)", () => {
     const r = await applyAsaasProxyPix("pay_ficticio_1", start + 1000);
     expect(r).toEqual({ matched: true, result: "confirmed" });
     expect(state.rpc.mock.calls.map((c) => c[0])).toEqual(["proxy_pix_confirm_service"]);
-    expect(state.rpc.mock.calls[0]?.[1]).toMatchObject({ p_subscription: SUB, p_reference: "asaas:pay_ficticio_1", p_received_cents: 13900 });
+    expect(state.rpc.mock.calls[0]?.[1]).toMatchObject({
+      p_subscription: SUB,
+      p_reference: "asaas:pay_ficticio_1",
+      p_received_cents: 13900,
+    });
     expect(state.autoFulfill).toHaveBeenCalledTimes(1);
   });
 
@@ -80,7 +109,9 @@ describe("PIX de Proxy via Asaas (isolado)", () => {
     expect(r.result).toBe("amount_mismatch");
     expect(state.rpc).not.toHaveBeenCalled();
     expect(state.autoFulfill).not.toHaveBeenCalled();
-    expect(state.updates.some((u) => String(u["last_error"] ?? "").includes("divergente"))).toBe(true);
+    expect(state.updates.some((u) => String(u["last_error"] ?? "").includes("divergente"))).toBe(
+      true,
+    );
   });
 
   it("referência de outro pedido nunca confirma", async () => {

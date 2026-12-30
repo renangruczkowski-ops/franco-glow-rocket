@@ -8,10 +8,14 @@ describe("SMS scoped visual safeguards", () => {
     expect(css.match(/--destructive: oklch\(0\.70 0\.19 25\)/g)).toHaveLength(1);
   });
   it("allows long service names and purchase actions to wrap without forcing wide dialogs", () => {
-    expect(css).toMatch(/\.sms-purchase-modal dd\s*\{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere;/);
+    expect(css).toMatch(
+      /\.sms-purchase-modal dd\s*\{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere;/,
+    );
     expect(css).toMatch(/\.sms-purchase-modal \.sms-purchase-actions\s*\{ flex-wrap: wrap;/);
   });
   it("respects reduced motion on SMS loading and entry effects", () => {
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*\.sms-theme main, \.sms-admin, \.sms-wait \{ animation: none;/);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.sms-theme main, \.sms-admin, \.sms-wait \{ animation: none;/,
+    );
   });
 });

@@ -6,7 +6,12 @@ describe("ordem da Home", () => {
     expect(parseHomeOrder(null)).toEqual(["ativos", "mais-vendidos", "venda-conosco", "bms"]);
   });
   it("respeita a ordem salva, remove inválidos/duplicados e completa faltantes", () => {
-    expect(parseHomeOrder("bms,xx,bms,ativos")).toEqual(["bms", "ativos", "mais-vendidos", "venda-conosco"]);
+    expect(parseHomeOrder("bms,xx,bms,ativos")).toEqual([
+      "bms",
+      "ativos",
+      "mais-vendidos",
+      "venda-conosco",
+    ]);
   });
   it("move itens sem sair dos limites", () => {
     expect(moveItem(["a", "b", "c"], 0, -1)).toEqual(["a", "b", "c"]);

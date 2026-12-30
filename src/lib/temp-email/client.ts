@@ -4,7 +4,10 @@ import type { TempEmailResult, TempInbox, TempMessageFull, TempMessageSummary } 
 /** Camada usada pela tela: a mesma interface serve à demonstração e ao fornecedor real (via servidor). */
 export interface TempEmailClient {
   readonly mode: "demo" | "real";
-  createInbox(options?: { username?: string; domain?: string }): Promise<TempEmailResult<TempInbox>>;
+  createInbox(options?: {
+    username?: string;
+    domain?: string;
+  }): Promise<TempEmailResult<TempInbox>>;
   listMessages(address: string): Promise<TempEmailResult<TempMessageSummary[]>>;
   getMessage(address: string, id: string): Promise<TempEmailResult<TempMessageFull>>;
   closeInbox(address: string): Promise<TempEmailResult<null>>;
@@ -12,7 +15,7 @@ export interface TempEmailClient {
   addDemoMessage?(address: string): void;
 }
 
-const ok = <T,>(value: T): TempEmailResult<T> => ({ ok: true, value });
+const ok = <T>(value: T): TempEmailResult<T> => ({ ok: true, value });
 
 export function createDemoClient(): TempEmailClient {
   const p = createDemoProvider();
@@ -27,7 +30,9 @@ export function createDemoClient(): TempEmailClient {
       return ok({ ...m, read: true });
     },
     closeInbox: async () => ok(null),
-    addDemoMessage: (a) => { p.addDemoMessage?.(a); },
+    addDemoMessage: (a) => {
+      p.addDemoMessage?.(a);
+    },
   };
 }
 
@@ -38,8 +43,12 @@ export function createServerClient(fns: {
   get: Fn<{ data: { address: string; id: string } }, TempEmailResult<TempMessageFull>>;
   close: Fn<{ data: { address: string } }, TempEmailResult<null>>;
 }): TempEmailClient {
-  const safe = async <T,>(f: () => Promise<TempEmailResult<T>>): Promise<TempEmailResult<T>> => {
-    try { return await f(); } catch { return { ok: false, code: "provider_error", message: "Falha de conexão com o servidor." }; }
+  const safe = async <T>(f: () => Promise<TempEmailResult<T>>): Promise<TempEmailResult<T>> => {
+    try {
+      return await f();
+    } catch {
+      return { ok: false, code: "provider_error", message: "Falha de conexão com o servidor." };
+    }
   };
   return {
     mode: "real",

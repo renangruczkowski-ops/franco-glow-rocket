@@ -15,12 +15,14 @@ export function useProxyCatalog() {
   });
 }
 
-export const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+export const brl = (cents: number) =>
+  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export const WIZARD_STORAGE_KEY = "franco-proxy-wizard";
 
 export function statusTone(status: string) {
   if (status === "active") return "border-success/50 text-success";
-  if (["provisioning_failed", "expired", "cancelled"].includes(status)) return "border-destructive/50 text-destructive";
+  if (["provisioning_failed", "expired", "cancelled"].includes(status))
+    return "border-destructive/50 text-destructive";
   return "border-warning/50 text-warning";
 }

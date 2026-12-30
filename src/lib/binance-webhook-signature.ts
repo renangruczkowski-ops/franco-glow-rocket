@@ -10,7 +10,18 @@
  */
 export type BinanceCert = { certSerial: string; certPublic: string };
 export type CertFetcher = () => Promise<BinanceCert[]>;
-export type VerifyResult = { ok: true; resent?: boolean } | { ok: false; reason: "missing_headers" | "invalid_headers" | "timestamp" | "unknown_cert" | "cert_fetch_failed" | "bad_signature" };
+export type VerifyResult =
+  | { ok: true; resent?: boolean }
+  | {
+      ok: false;
+      reason:
+        | "missing_headers"
+        | "invalid_headers"
+        | "timestamp"
+        | "unknown_cert"
+        | "cert_fetch_failed"
+        | "bad_signature";
+    };
 
 export const SIGNATURE_WINDOW_MS = 5 * 60_000;
 export const RESEND_MAX_AGE_MS = 24 * 60 * 60_000;
@@ -31,12 +42,18 @@ function b64ToBytes(s: string) {
 
 function derLen(n: number) {
   if (n < 0x80) return [n];
-  const b: number[] = []; while (n > 0) { b.unshift(n & 0xff); n >>= 8; }
+  const b: number[] = [];
+  while (n > 0) {
+    b.unshift(n & 0xff);
+    n >>= 8;
+  }
   return [0x80 | b.length, ...b];
 }
 /** Envolve uma chave RSA PKCS#1 no formato SPKI exigido pelo WebCrypto. */
 function pkcs1ToSpki(pkcs1: Uint8Array) {
-  const algId = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00];
+  const algId = [
+    0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00,
+  ];
   const bitStr = [0x03, ...derLen(pkcs1.length + 1), 0x00, ...pkcs1];
   const seq = [...algId, ...bitStr];
   return new Uint8Array([0x30, ...derLen(seq.length), ...seq]);
@@ -49,12 +66,20 @@ export function normalizePublicKey(raw: string): Uint8Array<ArrayBuffer> {
   if (!body || !B64_RE.test(body)) throw new Error("chave pública inválida");
   const der = b64ToBytes(body);
   // Base64 puro: PKCS#1 começa com SEQUENCE seguida de INTEGER (módulo); SPKI, com SEQUENCE seguida de SEQUENCE.
-  const seemsPkcs1 = isPkcs1 || (der[0] === 0x30 && der[((der[1] ?? 0) & 0x80) ? 2 + ((der[1] ?? 0) & 0x7f) : 2] === 0x02);
+  const seemsPkcs1 =
+    isPkcs1 ||
+    (der[0] === 0x30 && der[(der[1] ?? 0) & 0x80 ? 2 + ((der[1] ?? 0) & 0x7f) : 2] === 0x02);
   return seemsPkcs1 ? new Uint8Array(pkcs1ToSpki(der)) : der;
 }
 
 async function importKey(raw: string) {
-  return crypto.subtle.importKey("spki", normalizePublicKey(raw), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  return crypto.subtle.importKey(
+    "spki",
+    normalizePublicKey(raw),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
 }
 
 export function createVerifier(fetchCerts: CertFetcher, now: () => number = Date.now) {
@@ -68,7 +93,11 @@ export function createVerifier(fetchCerts: CertFetcher, now: () => number = Date
     const next = new Map<string, CryptoKey>();
     for (const c of certs) {
       if (!c?.certSerial || !c?.certPublic) continue;
-      try { next.set(String(c.certSerial), await importKey(c.certPublic)); } catch { /* chave ilegível: ignorada, SN fica desconhecido */ }
+      try {
+        next.set(String(c.certSerial), await importKey(c.certPublic));
+      } catch {
+        /* chave ilegível: ignorada, SN fica desconhecido */
+      }
     }
     cache = next;
     fetchedAt = now();
@@ -80,13 +109,23 @@ export function createVerifier(fetchCerts: CertFetcher, now: () => number = Date
     const ts = headers.get("BinancePay-Timestamp");
     const sig = headers.get("BinancePay-Signature");
     if (!sn || !nonce || !ts || !sig) return { ok: false, reason: "missing_headers" };
-    if (!SN_RE.test(sn) || !NONCE_RE.test(nonce) || !TS_RE.test(ts) || sig.length > 2048 || !B64_RE.test(sig)) return { ok: false, reason: "invalid_headers" };
+    if (
+      !SN_RE.test(sn) ||
+      !NONCE_RE.test(nonce) ||
+      !TS_RE.test(ts) ||
+      sig.length > 2048 ||
+      !B64_RE.test(sig)
+    )
+      return { ok: false, reason: "invalid_headers" };
     const age = now() - Number(ts);
-    if (age < -SIGNATURE_WINDOW_MS || age > RESEND_MAX_AGE_MS) return { ok: false, reason: "timestamp" };
+    if (age < -SIGNATURE_WINDOW_MS || age > RESEND_MAX_AGE_MS)
+      return { ok: false, reason: "timestamp" };
 
     const expired = now() - fetchedAt > CACHE_TTL_MS;
     if (expired || (!cache.has(sn) && now() - lastAttempt > REFETCH_MIN_MS)) {
-      try { await refresh(); } catch {
+      try {
+        await refresh();
+      } catch {
         if (expired) cache = new Map();
         // Sem chave para este SN por falha de rede → erro temporário (Binance reenvia), não "desconhecido".
         if (!cache.has(sn)) return { ok: false, reason: "cert_fetch_failed" };
@@ -96,9 +135,15 @@ export function createVerifier(fetchCerts: CertFetcher, now: () => number = Date
     if (!key) return { ok: false, reason: "unknown_cert" };
 
     let sigBytes: Uint8Array<ArrayBuffer>;
-    try { sigBytes = b64ToBytes(sig); } catch { return { ok: false, reason: "invalid_headers" }; }
+    try {
+      sigBytes = b64ToBytes(sig);
+    } catch {
+      return { ok: false, reason: "invalid_headers" };
+    }
     const data = new TextEncoder().encode(`${ts}\n${nonce}\n${rawBody}\n`);
-    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, sigBytes, data).catch(() => false);
+    const valid = await crypto.subtle
+      .verify("RSASSA-PKCS1-v1_5", key, sigBytes, data)
+      .catch(() => false);
     if (!valid) return { ok: false, reason: "bad_signature" };
     return age > SIGNATURE_WINDOW_MS ? { ok: true, resent: true } : { ok: true };
   };

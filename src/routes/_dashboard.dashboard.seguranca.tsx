@@ -44,36 +44,47 @@ function SecurityPage() {
 
   async function refreshFactors() {
     const { data: factors } = await supabase.auth.mfa.listFactors();
-    setVerified(Boolean(factors?.totp.some(factor => factor.status === "verified")));
+    setVerified(Boolean(factors?.totp.some((factor) => factor.status === "verified")));
   }
 
-  useEffect(() => { void refreshFactors(); }, []);
+  useEffect(() => {
+    void refreshFactors();
+  }, []);
 
   async function changePassword(event: FormEvent) {
     event.preventDefault();
     const { error } = await supabase.auth.updateUser({ password });
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setPassword("");
     toast.success("Senha alterada com sucesso.");
   }
 
   async function signOutOthers() {
     const { error } = await supabase.auth.signOut({ scope: "others" });
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     await logEvent("session", "Outras sessões foram encerradas");
     toast.success("Outras sessões foram encerradas.");
   }
 
   async function startMfa() {
     const { data: factors } = await supabase.auth.mfa.listFactors();
-    for (const factor of factors?.totp.filter(item => item.status !== "verified") ?? []) {
+    for (const factor of factors?.totp.filter((item) => item.status !== "verified") ?? []) {
       await supabase.auth.mfa.unenroll({ factorId: factor.id });
     }
     const { data: enrollment, error } = await supabase.auth.mfa.enroll({
       factorType: "totp",
       friendlyName: `Franco Contingência ${Date.now()}`,
     });
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setFactorId(enrollment.id);
     setQrCode(enrollment.totp.qr_code);
     setSecret(enrollment.totp.secret);
@@ -82,7 +93,10 @@ function SecurityPage() {
   async function verifyMfa(event: FormEvent) {
     event.preventDefault();
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: verifyCode });
-    if (error) { toast.error("Código inválido. Confira o autenticador."); return; }
+    if (error) {
+      toast.error("Código inválido. Confira o autenticador.");
+      return;
+    }
     setVerified(true);
     setFactorId("");
     setQrCode("");
@@ -95,7 +109,10 @@ function SecurityPage() {
     const { data: factors } = await supabase.auth.mfa.listFactors();
     for (const factor of factors?.totp ?? []) {
       const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
-      if (error) { toast.error(error.message); return; }
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
     }
     setSecret("");
     setQrCode("");
@@ -118,50 +135,102 @@ function SecurityPage() {
     <div className="mt-5 rounded-md border border-border bg-card p-4">
       <p className="text-sm font-medium">Chave secreta — guarde em local seguro</p>
       <p className="mt-2 break-all font-mono text-sm text-brand-light">{secret}</p>
-      <p className="mt-2 text-xs text-muted-foreground">Com esta chave você reconfigura o autenticador em qualquer aparelho, mesmo se perder o celular.</p>
-      <Button type="button" variant="outline" size="sm" className="mt-3" onClick={copySecret}>Copiar chave</Button>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Com esta chave você reconfigura o autenticador em qualquer aparelho, mesmo se perder o
+        celular.
+      </p>
+      <Button type="button" variant="outline" size="sm" className="mt-3" onClick={copySecret}>
+        Copiar chave
+      </Button>
     </div>
   ) : null;
 
   return (
     <>
-      <DashboardPageHeader title="Segurança" description="Controle sua senha, sessões e atividades importantes." />
+      <DashboardPageHeader
+        title="Segurança"
+        description="Controle sua senha, sessões e atividades importantes."
+      />
       <div className="grid gap-6 xl:grid-cols-2">
         <section className="rounded-lg border border-border bg-surface p-6">
           <h2 className="font-display text-xl font-semibold">Alterar senha</h2>
           <form onSubmit={changePassword} className="mt-5 space-y-4">
             <div className="space-y-2">
               <Label htmlFor="security-password">Nova senha</Label>
-              <Input id="security-password" type="password" minLength={8} value={password} onChange={event => setPassword(event.target.value)} required />
+              <Input
+                id="security-password"
+                type="password"
+                minLength={8}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
             </div>
             <Button type="submit">Atualizar senha</Button>
           </form>
         </section>
         <section className="rounded-lg border border-border bg-surface p-6">
           <h2 className="font-display text-xl font-semibold">Sessões</h2>
-          <p className="mt-3 text-sm text-muted-foreground">Sua sessão atual permanece ativa. Você pode encerrar todas as outras sessões com segurança.</p>
-          <Button variant="outline" className="mt-5" onClick={() => void signOutOthers()}>Encerrar outras sessões</Button>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Sua sessão atual permanece ativa. Você pode encerrar todas as outras sessões com
+            segurança.
+          </p>
+          <Button variant="outline" className="mt-5" onClick={() => void signOutOthers()}>
+            Encerrar outras sessões
+          </Button>
         </section>
         <section className="rounded-lg border border-border bg-surface p-6 xl:col-span-2">
           <h2 className="font-display text-xl font-semibold">Verificação em duas etapas</h2>
           {verified ? (
             <>
-              <p className="mt-3 text-sm font-medium text-success">Autenticador ativo nesta conta.</p>
+              <p className="mt-3 text-sm font-medium text-success">
+                Autenticador ativo nesta conta.
+              </p>
               {secretBlock}
               <div className="mt-5 rounded-md border border-border bg-card p-4">
                 <p className="text-sm font-medium">Recuperação de acesso</p>
-                <p className="mt-2 text-sm text-muted-foreground">Perdeu o aparelho ou a chave? Entre com e-mail e senha (ou recupere a senha por e-mail), remova o autenticador atual aqui e configure um novo — a chave nova aparece na hora para você salvar.</p>
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => void removeMfa()}>Remover autenticador e gerar novo</Button>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Perdeu o aparelho ou a chave? Entre com e-mail e senha (ou recupere a senha por
+                  e-mail), remova o autenticador atual aqui e configure um novo — a chave nova
+                  aparece na hora para você salvar.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => void removeMfa()}
+                >
+                  Remover autenticador e gerar novo
+                </Button>
               </div>
             </>
           ) : qrCode ? (
             <>
-              <form onSubmit={verifyMfa} className="mt-5 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-                <img src={qrCode} alt="Código QR para configurar o aplicativo autenticador" className="size-44 rounded-md bg-card p-2" />
+              <form
+                onSubmit={verifyMfa}
+                className="mt-5 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center"
+              >
+                <img
+                  src={qrCode}
+                  alt="Código QR para configurar o aplicativo autenticador"
+                  className="size-44 rounded-md bg-card p-2"
+                />
                 <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">Leia o código com seu aplicativo autenticador ou digite a chave secreta abaixo, e informe o código de seis dígitos.</p>
+                  <p className="text-sm text-muted-foreground">
+                    Leia o código com seu aplicativo autenticador ou digite a chave secreta abaixo,
+                    e informe o código de seis dígitos.
+                  </p>
                   <Label htmlFor="mfa-code">Código do autenticador</Label>
-                  <Input id="mfa-code" inputMode="numeric" autoComplete="one-time-code" minLength={6} maxLength={6} value={verifyCode} onChange={event => setVerifyCode(event.target.value.replace(/\D/g, ""))} required />
+                  <Input
+                    id="mfa-code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    minLength={6}
+                    maxLength={6}
+                    value={verifyCode}
+                    onChange={(event) => setVerifyCode(event.target.value.replace(/\D/g, ""))}
+                    required
+                  />
                   <Button type="submit">Confirmar e ativar</Button>
                 </div>
               </form>
@@ -169,8 +238,13 @@ function SecurityPage() {
             </>
           ) : (
             <>
-              <p className="mt-3 text-sm text-muted-foreground">Use um aplicativo autenticador. Esta proteção é obrigatória para qualquer acesso administrativo.</p>
-              <Button variant="outline" className="mt-5" onClick={() => void startMfa()}>Configurar autenticador</Button>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Use um aplicativo autenticador. Esta proteção é obrigatória para qualquer acesso
+                administrativo.
+              </p>
+              <Button variant="outline" className="mt-5" onClick={() => void startMfa()}>
+                Configurar autenticador
+              </Button>
             </>
           )}
         </section>
@@ -178,16 +252,25 @@ function SecurityPage() {
       <section className="mt-6">
         <h2 className="mb-4 font-display text-xl font-semibold">Atividades da conta</h2>
         {data.activities.length === 0 ? (
-          <DashboardEmpty title="Nenhuma atividade registrada" description="Novos logins e alterações importantes aparecerão aqui quando o monitoramento estiver ativo." />
+          <DashboardEmpty
+            title="Nenhuma atividade registrada"
+            description="Novos logins e alterações importantes aparecerão aqui quando o monitoramento estiver ativo."
+          />
         ) : (
           <div className="space-y-3">
-            {data.activities.map(item => (
+            {data.activities.map((item) => (
               <div key={item.id} className="rounded-lg border border-border bg-surface p-5">
                 <div className="flex justify-between gap-4">
                   <p className="font-medium">{item.summary}</p>
-                  <span className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("pt-BR")}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {new Date(item.created_at).toLocaleString("pt-BR")}
+                  </span>
                 </div>
-                <p className="mt-2 text-sm text-muted-foreground">{[item.user_agent, item.approximate_location, item.masked_ip].filter(Boolean).join(" · ")}</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {[item.user_agent, item.approximate_location, item.masked_ip]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
               </div>
             ))}
           </div>

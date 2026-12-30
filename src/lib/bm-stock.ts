@@ -14,9 +14,17 @@ export type BmAssetType = (typeof BM_ASSET_TYPES)[number]["value"];
 export type BmStatus = "draft" | "published" | "sold";
 /** Tipo de venda: independente da categoria e do status. */
 export type BmSaleMode = "ready_delivery" | "whatsapp_only";
-export const BM_SALE_MODE_LABEL: Record<BmSaleMode, string> = { ready_delivery: "Pronta entrega", whatsapp_only: "Somente pelo WhatsApp" };
-export const canBuyOnSite = (item: Pick<BmStockItem, "sale_mode" | "status">) => item.sale_mode === "ready_delivery" && item.status === "published";
-export const BM_STATUS_LABEL: Record<BmStatus, string> = { draft: "Rascunho", published: "Publicado", sold: "Vendido" };
+export const BM_SALE_MODE_LABEL: Record<BmSaleMode, string> = {
+  ready_delivery: "Pronta entrega",
+  whatsapp_only: "Somente pelo WhatsApp",
+};
+export const canBuyOnSite = (item: Pick<BmStockItem, "sale_mode" | "status">) =>
+  item.sale_mode === "ready_delivery" && item.status === "published";
+export const BM_STATUS_LABEL: Record<BmStatus, string> = {
+  draft: "Rascunho",
+  published: "Publicado",
+  sold: "Vendido",
+};
 
 export function assetTypeLabel(t: string): string {
   return BM_ASSET_TYPES.find((a) => a.value === t)?.label ?? t;
@@ -52,9 +60,20 @@ export type BmMetaDetails = {
   has_debt?: boolean;
   accounts?: BmAdAccount[];
 };
-export type BmGoogleDetails = { total_spend?: number | null; balance?: number | null; cycle?: string; niche?: string };
+export type BmGoogleDetails = {
+  total_spend?: number | null;
+  balance?: number | null;
+  cycle?: string;
+  niche?: string;
+};
 export type BmAttribute = { label: string; value: string };
-export type BmDetails = BmMetaDetails & BmGoogleDetails & { attributes?: BmAttribute[]; from_info?: boolean; account_count?: number | null; data_pending?: boolean };
+export type BmDetails = BmMetaDetails &
+  BmGoogleDetails & {
+    attributes?: BmAttribute[];
+    from_info?: boolean;
+    account_count?: number | null;
+    data_pending?: boolean;
+  };
 
 export type BmStockItem = {
   id: string;
@@ -85,21 +104,31 @@ export function formatBmPrice(cents: number | null | undefined): string | null {
 export function formatMoney(value: number | null | undefined, currency = "BRL"): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
   try {
-    return value.toLocaleString("pt-BR", { style: "currency", currency: currency || "BRL", maximumFractionDigits: 2 });
+    return value.toLocaleString("pt-BR", {
+      style: "currency",
+      currency: currency || "BRL",
+      maximumFractionDigits: 2,
+    });
   } catch {
     return `${currency} ${value.toLocaleString("pt-BR")}`;
   }
 }
 
 /** Promoção ativa: preço promocional menor que o cheio e (sem data ou data futura). */
-export function promoActive(item: Pick<BmStockItem, "price_cents" | "promo_price_cents" | "promo_ends_at">, now = Date.now()): boolean {
+export function promoActive(
+  item: Pick<BmStockItem, "price_cents" | "promo_price_cents" | "promo_ends_at">,
+  now = Date.now(),
+): boolean {
   if (item.promo_price_cents === null || item.price_cents === null) return false;
   if (item.promo_price_cents >= item.price_cents) return false;
   if (item.promo_ends_at && new Date(item.promo_ends_at).getTime() <= now) return false;
   return true;
 }
 
-export function effectivePriceCents(item: Pick<BmStockItem, "price_cents" | "promo_price_cents" | "promo_ends_at">, now = Date.now()): number | null {
+export function effectivePriceCents(
+  item: Pick<BmStockItem, "price_cents" | "promo_price_cents" | "promo_ends_at">,
+  now = Date.now(),
+): number | null {
   return promoActive(item, now) ? item.promo_price_cents : item.price_cents;
 }
 
@@ -109,7 +138,18 @@ export function discountPercent(price: number | null, promo: number | null): num
 }
 
 /** Valores desconhecidos ficam null (exibidos como "—"), nunca como zero. */
-export type BmMetaSummary = { totalSpend: number | null; totalCycle: number | null; totalDebt: number | null; accountCount: number; createdCount: number; limitLabel: string; maxLimit: number | null; unlimited: boolean; totalBalance: number | null; mixedStatus: boolean };
+export type BmMetaSummary = {
+  totalSpend: number | null;
+  totalCycle: number | null;
+  totalDebt: number | null;
+  accountCount: number;
+  createdCount: number;
+  limitLabel: string;
+  maxLimit: number | null;
+  unlimited: boolean;
+  totalBalance: number | null;
+  mixedStatus: boolean;
+};
 
 function sumKnown(values: Array<number | null | undefined>): number | null {
   const known = values.filter((v): v is number => typeof v === "number" && !Number.isNaN(v));
@@ -119,7 +159,8 @@ function sumKnown(values: Array<number | null | undefined>): number | null {
 export function metaSummary(details: BmDetails): BmMetaSummary {
   const accounts = details.accounts ?? [];
   const created = accounts.filter((a) => a.created);
-  const totalSpend = details.total_spend ?? sumKnown(created.map((a) => a.spend_brl ?? a.spend_origin));
+  const totalSpend =
+    details.total_spend ?? sumKnown(created.map((a) => a.spend_brl ?? a.spend_origin));
   const cycleNums = created.map((a) => (a.cycle ? parseMoneyText(a.cycle) : null));
   const totalCycle = sumKnown(cycleNums);
   const debts = created.map((a) => a.debt).filter((v): v is number => typeof v === "number");
@@ -130,7 +171,14 @@ export function metaSummary(details: BmDetails): BmMetaSummary {
   const maxLimit = limits.length ? Math.max(...limits) : null;
   const actives = created.map((a) => a.active !== false);
   return {
-    totalSpend, totalCycle, totalDebt, accountCount: details.account_count ?? accounts.length, createdCount: created.length, unlimited, maxLimit, totalBalance,
+    totalSpend,
+    totalCycle,
+    totalDebt,
+    accountCount: details.account_count ?? accounts.length,
+    createdCount: created.length,
+    unlimited,
+    maxLimit,
+    totalBalance,
     limitLabel: unlimited ? "Ilimitada" : maxLimit !== null ? formatMoney(maxLimit) : "—",
     mixedStatus: actives.includes(true) && actives.includes(false),
   };
@@ -139,22 +187,36 @@ export function metaSummary(details: BmDetails): BmMetaSummary {
 const yn = (v: boolean | undefined) => (v ? "SIM" : "NÃO");
 
 /** Bloco gerado automaticamente (somente leitura) para Meta Ads. */
-export function generateMetaDescription(item: Pick<BmStockItem, "year" | "verified" | "details">): string {
+export function generateMetaDescription(
+  item: Pick<BmStockItem, "year" | "verified" | "details">,
+): string {
   const d = item.details ?? {};
   const cur = (d.currency || "BRL").toUpperCase();
   const lines: string[] = [];
-  lines.push(`BM ${item.year ?? ""} FRANCO ${cur}${d.country ? ` ${d.country}` : ""}`.replace(/\s+/g, " ").trim());
-  lines.push(`Verificada: ${yn(item.verified)} · Rodou White: ${yn(d.ran_white)} · Sem restrições: ${yn(d.no_restrictions)} · Dívidas na BM: ${yn(d.has_debt)}`);
+  lines.push(
+    `BM ${item.year ?? ""} FRANCO ${cur}${d.country ? ` ${d.country}` : ""}`
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+  lines.push(
+    `Verificada: ${yn(item.verified)} · Rodou White: ${yn(d.ran_white)} · Sem restrições: ${yn(d.no_restrictions)} · Dívidas na BM: ${yn(d.has_debt)}`,
+  );
   (d.accounts ?? []).forEach((a, i) => {
     const code = a.code || `CA${String(i + 1).padStart(2, "0")}`;
-    if (!a.created) { lines.push(`${code} — SLOT DISPONÍVEL PARA CRIAÇÃO // CONTA NÃO CRIADA`); return; }
+    if (!a.created) {
+      lines.push(`${code} — SLOT DISPONÍVEL PARA CRIAÇÃO // CONTA NÃO CRIADA`);
+      return;
+    }
     const parts = [
       a.active === false ? "Fechada" : "Ativa",
       `Gastos ${formatMoney(a.spend_origin ?? null, cur)}${a.spend_brl != null && cur !== "BRL" ? ` (${formatMoney(a.spend_brl)})` : ""}`,
       `Limite ${a.unlimited ? "ilimitada" : formatMoney(a.limit ?? null, cur)}`,
     ];
     if (a.cycle) parts.push(`Ciclo ${a.cycle}`);
-    if (a.funding) parts.push(a.funding === "prepaid" ? "Pré-pago" : a.funding === "card" ? "Cartão" : "Sem fundo");
+    if (a.funding)
+      parts.push(
+        a.funding === "prepaid" ? "Pré-pago" : a.funding === "card" ? "Cartão" : "Sem fundo",
+      );
     if (a.credit_line) parts.push("Linha de crédito");
     if (a.limit_lock) parts.push("Trava de limite");
     if (a.debt) parts.push(`Dívida ${formatMoney(a.debt, cur)}`);
@@ -166,7 +228,10 @@ export function generateMetaDescription(item: Pick<BmStockItem, "year" | "verifi
 }
 
 export function bmInfoLines(info: string): string[] {
-  return info.split("\n").map((line) => line.trim()).filter(Boolean);
+  return info
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
 
 export function bmWhatsappLink(base: string, title: string): string {
@@ -175,38 +240,80 @@ export function bmWhatsappLink(base: string, title: string): string {
 }
 
 export function slugify(text: string): string {
-  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
 }
 
 /** Título automático (editável) a partir dos dados. */
-export function autoTitle(item: Pick<BmStockItem, "asset_type" | "year" | "verified" | "details">): string {
+export function autoTitle(
+  item: Pick<BmStockItem, "asset_type" | "year" | "verified" | "details">,
+): string {
   const label = assetTypeLabel(item.asset_type);
   if (item.asset_type === "meta_ads") {
     const s = metaSummary(item.details ?? {});
-    return `BM ${item.year ?? ""} ${(item.details?.currency || "BRL").toUpperCase()} · ${s.accountCount} conta${s.accountCount === 1 ? "" : "s"}${item.verified ? " · Verificada" : ""}`.replace(/\s+/g, " ").trim();
+    return `BM ${item.year ?? ""} ${(item.details?.currency || "BRL").toUpperCase()} · ${s.accountCount} conta${s.accountCount === 1 ? "" : "s"}${item.verified ? " · Verificada" : ""}`
+      .replace(/\s+/g, " ")
+      .trim();
   }
-  if (item.asset_type === "google_ads") return `Google Ads ${item.year ?? ""}${item.details?.niche ? ` · ${item.details.niche}` : ""}`.replace(/\s+/g, " ").trim();
+  if (item.asset_type === "google_ads")
+    return `Google Ads ${item.year ?? ""}${item.details?.niche ? ` · ${item.details.niche}` : ""}`
+      .replace(/\s+/g, " ")
+      .trim();
   return `${label} ${item.year ?? ""}`.trim();
 }
 
 /** Perguntas frequentes salvas em texto: blocos separados por linha em branco; 1ª linha = pergunta. */
 export function parseFaq(text: string): Array<{ q: string; a: string }> {
-  return text.split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean).map((block) => {
-    const [q, ...rest] = block.split("\n");
-    return { q: (q ?? "").trim(), a: rest.join("\n").trim() };
-  }).filter((f) => f.q);
+  return text
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => {
+      const [q, ...rest] = block.split("\n");
+      return { q: (q ?? "").trim(), a: rest.join("\n").trim() };
+    })
+    .filter((f) => f.q);
 }
 
 /* ---------- Filtros do catálogo ---------- */
 export type BmFilters = {
-  type: string; search: string; priceMin: string; priceMax: string; spendMin: string; spendMax: string;
-  verified: "" | "yes" | "no"; accounts: "" | "1" | "3" | "5" | "5+"; limit: "" | "lt1k" | "1k-5k" | "5k+" | "unlimited";
-  year: string; currency: string; debt: "" | "yes" | "no";
+  type: string;
+  search: string;
+  priceMin: string;
+  priceMax: string;
+  spendMin: string;
+  spendMax: string;
+  verified: "" | "yes" | "no";
+  accounts: "" | "1" | "3" | "5" | "5+";
+  limit: "" | "lt1k" | "1k-5k" | "5k+" | "unlimited";
+  year: string;
+  currency: string;
+  debt: "" | "yes" | "no";
 };
-export const EMPTY_FILTERS: BmFilters = { type: "", search: "", priceMin: "", priceMax: "", spendMin: "", spendMax: "", verified: "", accounts: "", limit: "", year: "", currency: "", debt: "" };
+export const EMPTY_FILTERS: BmFilters = {
+  type: "",
+  search: "",
+  priceMin: "",
+  priceMax: "",
+  spendMin: "",
+  spendMax: "",
+  verified: "",
+  accounts: "",
+  limit: "",
+  year: "",
+  currency: "",
+  debt: "",
+};
 
 export function spendOf(item: BmStockItem): number | null {
-  return item.asset_type === "google_ads" ? item.details?.total_spend ?? null : metaSummary(item.details ?? {}).totalSpend;
+  return item.asset_type === "google_ads"
+    ? (item.details?.total_spend ?? null)
+    : metaSummary(item.details ?? {}).totalSpend;
 }
 
 export function matchesFilters(item: BmStockItem, f: BmFilters, now = Date.now()): boolean {
@@ -215,10 +322,12 @@ export function matchesFilters(item: BmStockItem, f: BmFilters, now = Date.now()
   if (term && !`${item.title} ${item.info}`.toLowerCase().includes(term)) return false;
   const price = effectivePriceCents(item, now);
   const num = (s: string) => (s.trim() ? Number(s.replace(",", ".")) : null);
-  const pMin = num(f.priceMin), pMax = num(f.priceMax);
+  const pMin = num(f.priceMin),
+    pMax = num(f.priceMax);
   if (pMin !== null && (price === null || price / 100 < pMin)) return false;
   if (pMax !== null && (price === null || price / 100 > pMax)) return false;
-  const sMin = num(f.spendMin), sMax = num(f.spendMax);
+  const sMin = num(f.spendMin),
+    sMax = num(f.spendMax);
   if (sMin !== null || sMax !== null) {
     const spend = spendOf(item);
     // Gasto não informado não entra em filtros de gasto (não é tratado como zero).
@@ -233,7 +342,12 @@ export function matchesFilters(item: BmStockItem, f: BmFilters, now = Date.now()
   if (f.accounts || f.limit) {
     if (item.asset_type !== "meta_ads") return false;
     const s = metaSummary(item.details ?? {});
-    if (f.accounts === "5+" ? s.accountCount <= 5 : f.accounts && s.accountCount !== Number(f.accounts)) return false;
+    if (
+      f.accounts === "5+"
+        ? s.accountCount <= 5
+        : f.accounts && s.accountCount !== Number(f.accounts)
+    )
+      return false;
     if (f.limit === "unlimited" && !s.unlimited) return false;
     if (f.limit && f.limit !== "unlimited") {
       if (s.unlimited || s.maxLimit === null) return false;
@@ -252,7 +366,8 @@ export function parseMoneyText(raw: string): number | null {
   const m = raw.match(/-?\d[\d.,]*/);
   if (!m) return null;
   let n = m[0].replace(/[.,]$/, "");
-  const lastComma = n.lastIndexOf(","), lastDot = n.lastIndexOf(".");
+  const lastComma = n.lastIndexOf(","),
+    lastDot = n.lastIndexOf(".");
   if (lastComma > lastDot) n = n.replace(/\./g, "").replace(",", ".");
   else if (lastDot > lastComma && lastComma >= 0) n = n.replace(/,/g, "");
   else if (lastDot >= 0 && /\.\d{3}$/.test(n)) n = n.replace(/\./g, "");
@@ -268,15 +383,27 @@ function currencyFromText(s: string): string | null {
   return null;
 }
 function currencyFromTitle(title: string): string | null {
-  const flags: [string, string][] = [["🇺🇸", "USD"], ["🇪🇺", "EUR"], ["🇬🇧", "GBP"], ["🇧🇷", "BRL"]];
+  const flags: [string, string][] = [
+    ["🇺🇸", "USD"],
+    ["🇪🇺", "EUR"],
+    ["🇬🇧", "GBP"],
+    ["🇧🇷", "BRL"],
+  ];
   let best: [number, string] | null = null;
-  for (const [f, c] of flags) { const i = title.indexOf(f); if (i >= 0 && (!best || i < best[0])) best = [i, c]; }
+  for (const [f, c] of flags) {
+    const i = title.indexOf(f);
+    if (i >= 0 && (!best || i < best[0])) best = [i, c];
+  }
   return best?.[1] ?? null;
 }
 
 export type ParsedBmInfo = {
-  totalSpend: number | null; year: number | null; verified: boolean; accountCount: number | null;
-  accounts: BmAdAccount[]; currency: string | null;
+  totalSpend: number | null;
+  year: number | null;
+  verified: boolean;
+  accountCount: number | null;
+  accounts: BmAdAccount[];
+  currency: string | null;
 };
 
 /** Extrai GASTOS TOTAIS, ANO, verificação, contas, ciclo e dívida do texto do Notion. Nada é inventado. */
@@ -303,7 +430,9 @@ export function parseBmInfo(info: string | null | undefined): ParsedBmInfo {
     const debt = line(/Deve\s*:\s*([^\n]+)/i) ?? line(/D[íi]vidas?\s*:\s*([^\n]+)/i);
     const funds = line(/Fundos?[^\n:]*:\s*([^\n]+)/i);
     accounts.push({
-      code, created: true, active: true,
+      code,
+      created: true,
+      active: true,
       spend_origin: spend ? parseMoneyText(spend) : /sem\s+gastos/i.test(firstLine) ? 0 : null,
       limit: limit && !/ilimit/i.test(limit) ? parseMoneyText(limit) : null,
       unlimited: !!limit && /ilimit/i.test(limit),
@@ -328,12 +457,23 @@ export function enrichBmItem<T extends BmStockItem>(item: T): T {
   const d = { ...(item.details ?? {}) } as BmDetails;
   const p = parseBmInfo(item.info);
   const titleCur = currencyFromTitle(item.title);
-  if (!d.currency) { const c = p.currency ?? titleCur; if (c) d.currency = c; }
-  if (!(d.accounts ?? []).length && p.accounts.length) { d.accounts = p.accounts; d.from_info = true; }
+  if (!d.currency) {
+    const c = p.currency ?? titleCur;
+    if (c) d.currency = c;
+  }
+  if (!(d.accounts ?? []).length && p.accounts.length) {
+    d.accounts = p.accounts;
+    d.from_info = true;
+  }
   if (d.total_spend == null && p.totalSpend != null) d.total_spend = p.totalSpend;
   if (d.account_count == null && p.accountCount != null) d.account_count = p.accountCount;
   if (d.has_debt == null && (d.accounts ?? []).some((a) => (a.debt ?? 0) > 0)) d.has_debt = true;
-  const year = item.year ?? p.year ?? (item.title.match(/\bBM\s+(20\d{2})\b/i)?.[1] ? Number(item.title.match(/\bBM\s+(20\d{2})\b/i)![1]) : null);
+  const year =
+    item.year ??
+    p.year ??
+    (item.title.match(/\bBM\s+(20\d{2})\b/i)?.[1]
+      ? Number(item.title.match(/\bBM\s+(20\d{2})\b/i)![1])
+      : null);
   const verified = item.verified || p.verified || /VERIFICADA/i.test(item.title);
   return { ...item, details: d, year, verified };
 }
@@ -360,7 +500,14 @@ export function belongsInSpendStore(item: BmStockItem, linkedToNotion: boolean):
 
 /** Absence means none by the owner’s Notion convention; retain explicit amounts/text. */
 export function bmCycleLabel(item: BmStockItem): string {
-  const values = [...new Set((item.details.accounts ?? []).filter(a => a.created).map(a => a.cycle?.trim()).filter((v): v is string => !!v && !/^sem\s+ciclo$/i.test(v) && parseMoneyText(v) !== 0))];
+  const values = [
+    ...new Set(
+      (item.details.accounts ?? [])
+        .filter((a) => a.created)
+        .map((a) => a.cycle?.trim())
+        .filter((v): v is string => !!v && !/^sem\s+ciclo$/i.test(v) && parseMoneyText(v) !== 0),
+    ),
+  ];
   return values.length ? values.join(" · ") : item.details.cycle || "Sem ciclo";
 }
 
@@ -371,8 +518,15 @@ export function bmCycleTotalLabel(item: BmStockItem): string {
 }
 export function bmDebtLabel(item: BmStockItem): string {
   const debt = metaSummary(item.details ?? {}).totalDebt;
-  return debt && debt > 0 ? formatMoney(debt, item.details.currency || "BRL") : item.details.has_debt ? "Com dívida" : "Sem dívida";
+  return debt && debt > 0
+    ? formatMoney(debt, item.details.currency || "BRL")
+    : item.details.has_debt
+      ? "Com dívida"
+      : "Sem dívida";
 }
 export function isHybridBm(item: BmStockItem): boolean {
-  return /\bh[íi]bridas?\b/i.test(`${item.title} ${item.info}`) || (item.details.accounts ?? []).some(a => a.hybrid === true);
+  return (
+    /\bh[íi]bridas?\b/i.test(`${item.title} ${item.info}`) ||
+    (item.details.accounts ?? []).some((a) => a.hybrid === true)
+  );
 }

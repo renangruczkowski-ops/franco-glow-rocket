@@ -10,7 +10,12 @@ describe("leitura em blocos", () => {
   });
   it("falha em qualquer bloco cancela tudo, sem resultado parcial", async () => {
     let n = 0;
-    await expect(readAllPages(async (f, t) => (++n === 2 ? { data: null, error: {} } : page(f, t)), "Não foi possível exportar a carteira.")).rejects.toThrow("Não foi possível exportar a carteira.");
+    await expect(
+      readAllPages(
+        async (f, t) => (++n === 2 ? { data: null, error: {} } : page(f, t)),
+        "Não foi possível exportar a carteira.",
+      ),
+    ).rejects.toThrow("Não foi possível exportar a carteira.");
   });
   it("extrato: página 8 cobre as linhas 1.400 a 1.599", () => {
     expect(ledgerRange(8)).toEqual({ from: 1400, to: 1599 });

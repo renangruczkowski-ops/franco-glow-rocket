@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { balanceLevel, decideBalanceAlert, parseSupplierBalanceCents, shouldCheckBalance } from "./proxy-balance-alert";
+import {
+  balanceLevel,
+  decideBalanceAlert,
+  parseSupplierBalanceCents,
+  shouldCheckBalance,
+} from "./proxy-balance-alert";
 
 const H = 60 * 60 * 1000;
 const T0 = Date.parse("2026-11-09T19:00:00Z");
@@ -21,8 +26,12 @@ describe("alerta de saldo da Proxy", () => {
 
   it("consulta o saldo no máximo a cada 30 minutos", () => {
     expect(shouldCheckBalance(null, T0)).toBe(true);
-    expect(shouldCheckBalance({ checked_at: new Date(T0 - 29 * 60_000).toISOString() }, T0)).toBe(false);
-    expect(shouldCheckBalance({ checked_at: new Date(T0 - 30 * 60_000).toISOString() }, T0)).toBe(true);
+    expect(shouldCheckBalance({ checked_at: new Date(T0 - 29 * 60_000).toISOString() }, T0)).toBe(
+      false,
+    );
+    expect(shouldCheckBalance({ checked_at: new Date(T0 - 30 * 60_000).toISOString() }, T0)).toBe(
+      true,
+    );
   });
 
   it("avisa na primeira vez que fica baixo", () => {
@@ -30,7 +39,10 @@ describe("alerta de saldo da Proxy", () => {
   });
 
   it("não repete o aviso antes de 12 horas", () => {
-    const state = { alerted_at: new Date(T0 - 11 * H).toISOString(), alerted_level: "low" as const };
+    const state = {
+      alerted_at: new Date(T0 - 11 * H).toISOString(),
+      alerted_level: "low" as const,
+    };
     expect(decideBalanceAlert(state, 5_000, T0).alert).toBe(false);
     expect(decideBalanceAlert(state, 5_000, T0 + H).alert).toBe(true);
   });

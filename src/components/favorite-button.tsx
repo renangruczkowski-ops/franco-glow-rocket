@@ -12,7 +12,13 @@ import { useViewAsUserId } from "@/lib/view-mode";
 import { VIEW_READ_ONLY } from "@/lib/storefront-view-policy";
 import { useStorefrontView } from "@/lib/use-storefront-view";
 
-export function FavoriteButton({ productId, className }: { productId: number; className?: string }) {
+export function FavoriteButton({
+  productId,
+  className,
+}: {
+  productId: number;
+  className?: string;
+}) {
   const viewAs = useViewAsUserId();
   const view = useStorefrontView();
   const { user } = useAuth();
@@ -22,7 +28,10 @@ export function FavoriteButton({ productId, className }: { productId: number; cl
   const [pending, setPending] = useState(false);
   // Estado local aplicado na hora do clique e revertido se o servidor recusar.
   const [optimistic, setOptimistic] = useState<boolean | null>(null);
-  const persisted = (viewAs ? view.data?.favorites : data?.favorites)?.some(item => item.product_id === productId) ?? false;
+  const persisted =
+    (viewAs ? view.data?.favorites : data?.favorites)?.some(
+      (item) => item.product_id === productId,
+    ) ?? false;
   const active = optimistic ?? persisted;
 
   async function handleClick() {

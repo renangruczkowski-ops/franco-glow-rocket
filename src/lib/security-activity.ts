@@ -5,12 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
  * Nunca grava senha, token, cookie, código de verificação nem IP completo.
  */
 export type SecurityEventType =
-  | "login"
-  | "login_failed"
-  | "logout"
-  | "password_change"
-  | "session"
-  | "mfa";
+  "login" | "login_failed" | "logout" | "password_change" | "session" | "mfa";
 
 export function maskEmail(email: string | null | undefined): string {
   if (!email || !email.includes("@")) return "conta";
@@ -23,8 +18,24 @@ export function maskEmail(email: string | null | undefined): string {
 function shortAgent(): string {
   if (typeof navigator === "undefined") return "desconhecido";
   const ua = navigator.userAgent;
-  const browser = /Edg/.test(ua) ? "Edge" : /Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : /Firefox/.test(ua) ? "Firefox" : "Navegador";
-  const platform = /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "macOS" : "Outro";
+  const browser = /Edg/.test(ua)
+    ? "Edge"
+    : /Chrome/.test(ua)
+      ? "Chrome"
+      : /Safari/.test(ua)
+        ? "Safari"
+        : /Firefox/.test(ua)
+          ? "Firefox"
+          : "Navegador";
+  const platform = /Android/.test(ua)
+    ? "Android"
+    : /iPhone|iPad/.test(ua)
+      ? "iOS"
+      : /Windows/.test(ua)
+        ? "Windows"
+        : /Mac/.test(ua)
+          ? "macOS"
+          : "Outro";
   return `${browser} · ${platform}`;
 }
 

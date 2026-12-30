@@ -10,19 +10,31 @@ import { sanitizePath } from "@/lib/analytics";
  */
 
 const eventSchema = z.object({
-  event: z.string().min(1).max(60).regex(/^[a-z0-9_:-]+$/i),
+  event: z
+    .string()
+    .min(1)
+    .max(60)
+    .regex(/^[a-z0-9_:-]+$/i),
   session_id: z.string().max(80).optional(),
   page: z.string().max(200).optional(),
   entity_type: z.string().max(60).optional(),
   entity_id: z.string().max(120).optional(),
-  metadata: z.record(z.string().max(60), z.union([z.string().max(200), z.number(), z.boolean()])).optional(),
-  utms: z.object({
-    utm_source: z.string().max(120).optional(),
-    utm_medium: z.string().max(120).optional(),
-    utm_campaign: z.string().max(120).optional(),
-  }).optional(),
+  metadata: z
+    .record(z.string().max(60), z.union([z.string().max(200), z.number(), z.boolean()]))
+    .optional(),
+  utms: z
+    .object({
+      utm_source: z.string().max(120).optional(),
+      utm_medium: z.string().max(120).optional(),
+      utm_campaign: z.string().max(120).optional(),
+    })
+    .optional(),
   referrer: z.string().max(120).optional(),
-  element: z.string().max(80).regex(/^[a-z0-9_:./-]+$/i).optional(),
+  element: z
+    .string()
+    .max(80)
+    .regex(/^[a-z0-9_:./-]+$/i)
+    .optional(),
   device: z.enum(["mobile", "tablet", "desktop"]).optional(),
 });
 
@@ -48,7 +60,10 @@ export const Route = createFileRoute("/api/public/analytics")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+        const ip =
+          request.headers.get("cf-connecting-ip") ??
+          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+          "unknown";
         if (rateLimited(ip)) return new Response("Too many requests", { status: 429 });
 
         let payload: unknown;

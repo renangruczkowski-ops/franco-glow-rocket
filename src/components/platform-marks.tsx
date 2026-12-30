@@ -1,6 +1,11 @@
 import { type ComponentType } from "react";
 import { Bot } from "lucide-react";
-import { BusinessManagerMark, FacebookF, GoogleG, TikTokMark } from "@/components/assets/asset-logos";
+import {
+  BusinessManagerMark,
+  FacebookF,
+  GoogleG,
+  TikTokMark,
+} from "@/components/assets/asset-logos";
 import { WhatsAppMark } from "@/components/bms/bm-premium";
 
 /** Logo do Instagram em degradê oficial. Identificação de plataforma, sem parceria oficial. */
@@ -26,9 +31,24 @@ export function InstagramMark({ className = "" }: { className?: string }) {
 export function PagesMark({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <rect x="7.5" y="3" width="12.5" height="14.5" rx="2.4" fill="none" stroke="#4267B2" strokeWidth="1.5" opacity="0.55" />
+      <rect
+        x="7.5"
+        y="3"
+        width="12.5"
+        height="14.5"
+        rx="2.4"
+        fill="none"
+        stroke="#4267B2"
+        strokeWidth="1.5"
+        opacity="0.55"
+      />
       <rect x="4" y="6.5" width="12.5" height="14.5" rx="2.4" fill="#4267B2" />
-      <path d="M7.3 11h6M7.3 14h6M7.3 17h3.6" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
+      <path
+        d="M7.3 11h6M7.3 14h6M7.3 17h3.6"
+        stroke="#fff"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

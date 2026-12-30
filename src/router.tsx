@@ -11,10 +11,25 @@ export const getRouter = () => {
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
     dehydrate: () => {
-      const publicKeys = new Set(["public-site-settings", "storefront-catalog", "section-visibility", "home-hero-banners"]);
-      return { publicQueriesJson: JSON.stringify(dehydrate(queryClient, { shouldDehydrateMutation: () => false, shouldDehydrateQuery: query => query.state.status === "success" && publicKeys.has(String(query.queryKey[0])) })) };
+      const publicKeys = new Set([
+        "public-site-settings",
+        "storefront-catalog",
+        "section-visibility",
+        "home-hero-banners",
+      ]);
+      return {
+        publicQueriesJson: JSON.stringify(
+          dehydrate(queryClient, {
+            shouldDehydrateMutation: () => false,
+            shouldDehydrateQuery: (query) =>
+              query.state.status === "success" && publicKeys.has(String(query.queryKey[0])),
+          }),
+        ),
+      };
     },
-    hydrate: data => { hydrate(queryClient, JSON.parse(data.publicQueriesJson)); },
+    hydrate: (data) => {
+      hydrate(queryClient, JSON.parse(data.publicQueriesJson));
+    },
   });
 
   return router;

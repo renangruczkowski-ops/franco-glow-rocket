@@ -1,4 +1,9 @@
-import { TempEmailError, type TempInbox, type TempMessageFull, type TempMessageSummary } from "./types";
+import {
+  TempEmailError,
+  type TempInbox,
+  type TempMessageFull,
+  type TempMessageSummary,
+} from "./types";
 import type { TempEmailServerProvider } from "./provider-registry.server";
 
 /**
@@ -42,11 +47,14 @@ async function toError(res: Response): Promise<TempEmailError> {
     const body = (await res.json()) as { error?: { code?: string; detail?: string } };
     code = body.error?.code ?? "";
     detail = body.error?.detail ?? "";
-  } catch { /* corpo não-JSON: mantém código vazio */ }
+  } catch {
+    /* corpo não-JSON: mantém código vazio */
+  }
 
   if (res.status === 429 || code === "rate_limited") {
     const reset = Number(res.headers.get("X-Ratelimit-Reset"));
-    const retryAfterSec = Number.isFinite(reset) && reset > 0 ? Math.max(1, Math.ceil(reset - Date.now() / 1000)) : 60;
+    const retryAfterSec =
+      Number.isFinite(reset) && reset > 0 ? Math.max(1, Math.ceil(reset - Date.now() / 1000)) : 60;
     return new TempEmailError("rate_limited", detail || "rate_limited", retryAfterSec);
   }
   if (code === "invalid_api_key" || res.status === 401 || res.status === 403) {
@@ -59,7 +67,9 @@ async function toError(res: Response): Promise<TempEmailError> {
   return new TempEmailError("provider_error", detail || `http_${res.status}`);
 }
 
-export function createTempMailIoProvider(fetchImpl: TempMailFetch = fetch): TempEmailServerProvider {
+export function createTempMailIoProvider(
+  fetchImpl: TempMailFetch = fetch,
+): TempEmailServerProvider {
   /** Lê a chave do Secret do servidor; sem ela, nenhuma chamada sai. */
   const apiKey = () => {
     const key = (process.env["TEMP_MAIL_IO_API_KEY"] ?? "").trim();
@@ -81,9 +91,16 @@ export function createTempMailIoProvider(fetchImpl: TempMailFetch = fetch): Temp
 
     // POST /v1/emails → { email, ttl } (ttl em segundos)
     async createInbox(): Promise<TempInbox> {
-      const res = await request("/v1/emails", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const res = await request("/v1/emails", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
       const data = (await res.json()) as { email: string; ttl: number };
-      const expiresAt = Number.isFinite(data.ttl) && data.ttl > 0 ? new Date(Date.now() + data.ttl * 1000).toISOString() : null;
+      const expiresAt =
+        Number.isFinite(data.ttl) && data.ttl > 0
+          ? new Date(Date.now() + data.ttl * 1000).toISOString()
+          : null;
       return { address: data.email, expiresAt };
     },
 

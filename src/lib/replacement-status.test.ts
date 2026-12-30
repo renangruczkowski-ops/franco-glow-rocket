@@ -11,11 +11,15 @@ describe("etapas da reposição", () => {
 });
 
 describe("quais chamados são pedidos de reposição", () => {
-  it("categoria Entrega conta", () => expect(isReplacementRequest({ subject: "link da bm", category: "Entrega" })).toBe(true));
-  it("assunto de acesso à BM conta", () => expect(isReplacementRequest({ subject: "Acesso de BM", category: "Pedidos" })).toBe(true));
+  it("categoria Entrega conta", () =>
+    expect(isReplacementRequest({ subject: "link da bm", category: "Entrega" })).toBe(true));
+  it("assunto de acesso à BM conta", () =>
+    expect(isReplacementRequest({ subject: "Acesso de BM", category: "Pedidos" })).toBe(true));
   it("login de e-mail e pagamento não contam", () => {
     expect(isReplacementRequest({ subject: "E-MAIL NAO LOGA", category: "Pedidos" })).toBe(false);
-    expect(isReplacementRequest({ subject: "zap pedido grande", category: "Pagamentos" })).toBe(false);
+    expect(isReplacementRequest({ subject: "zap pedido grande", category: "Pagamentos" })).toBe(
+      false,
+    );
   });
 });
 

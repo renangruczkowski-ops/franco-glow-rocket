@@ -15,7 +15,11 @@ import { z } from "zod";
 
 const bodySchema = z.object({
   event_id: z.string().min(1).max(120),
-  provider: z.string().min(1).max(60).regex(/^[a-z0-9_-]+$/i),
+  provider: z
+    .string()
+    .min(1)
+    .max(60)
+    .regex(/^[a-z0-9_-]+$/i),
   type: z.string().min(1).max(80),
   environment: z.enum(["sandbox", "production"]).default("sandbox"),
   data: z.record(z.string(), z.unknown()).optional(),
@@ -50,7 +54,10 @@ export const Route = createFileRoute("/api/public/webhooks/payment")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+        const ip =
+          request.headers.get("cf-connecting-ip") ??
+          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+          "unknown";
         if (rateLimited(ip)) return new Response("Too many requests", { status: 429 });
 
         const secret = process.env["PAYMENT_WEBHOOK_SECRET"];
